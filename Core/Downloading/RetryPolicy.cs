@@ -42,10 +42,10 @@ public sealed class RetryPolicy
         UnauthorizedAccessException => false,
         InsufficientDiskSpaceException => false,
         FileSystemLimitException => false,
+        LocalFileOperationException => false,
         TransientDownloadException => true,
         TimeoutException => true,
         HttpRequestException http => IsTransientHttp(http),
-        IOException => true,
         _ => false
     };
 
@@ -78,6 +78,18 @@ public sealed class RetryPolicy
             : delay > _maximumDelay
                 ? _maximumDelay
                 : delay;
+}
+
+/// <summary>
+/// A local file operation failed. These failures must never trigger a full
+/// network retry because repeating the transfer cannot fix the destination.
+/// </summary>
+public sealed class LocalFileOperationException : IOException
+{
+    public LocalFileOperationException(string message, Exception innerException)
+        : base(message, innerException)
+    {
+    }
 }
 
 /// <summary>

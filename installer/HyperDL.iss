@@ -1,5 +1,5 @@
 #define AppName "HyperDL"
-#define AppVersion "1.4.0.0"
+#define AppVersion "1.4.1.0"
 #define AppPublisher "Kerby Chow"
 
 [Setup]
@@ -15,6 +15,9 @@ PrivilegesRequired=lowest
 Uninstallable=yes
 UninstallDisplayName=HyperDL
 UninstallDisplayIcon={app}\HyperDL.exe
+AppMutex=HyperDL.SingleInstance.v2
+CloseApplications=yes
+RestartApplications=no
 OutputDir=Output
 OutputBaseFilename=HyperDL_Setup
 Compression=lzma2
@@ -29,6 +32,14 @@ Root: HKCU; Subkey: "Software\Classes\hyperdl"; ValueType: string; ValueName: ""
 Root: HKCU; Subkey: "Software\Classes\hyperdl"; ValueType: string; ValueName: "URL Protocol"; ValueData: ""
 Root: HKCU; Subkey: "Software\Classes\hyperdl\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\HyperDL.exe,0"
 Root: HKCU; Subkey: "Software\Classes\hyperdl\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\HyperDL.exe"" ""%1"""
+; Runtime native-messaging registration is per-browser. Remove both supported
+; browser registrations on uninstall; user settings/history are left intact.
+Root: HKCU; Subkey: "Software\Google\Chrome\NativeMessagingHosts\com.ebcsj.hyperdl"; Flags: uninsdeletekey
+Root: HKCU; Subkey: "Software\Microsoft\Edge\NativeMessagingHosts\com.ebcsj.hyperdl"; Flags: uninsdeletekey
+
+[UninstallDelete]
+; The native-host manifest is integration data, not user download history.
+Type: files; Name: "{localappdata}\HyperDL\com.ebcsj.hyperdl.json"
 
 [Files]
 ; Debug symbols (.pdb) embed local build paths and are not needed at runtime,

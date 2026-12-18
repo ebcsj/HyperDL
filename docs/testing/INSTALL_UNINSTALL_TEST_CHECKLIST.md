@@ -17,6 +17,8 @@ destructive checks against real user downloads or recovery data.
 - [ ] Application icon, version, and publisher are displayed as expected.
 - [ ] Installed application files are present.
 - [ ] The `hyperdl://` protocol is registered under `HKCU\Software\Classes\hyperdl`.
+- [ ] Native messaging registration appears under Chrome/Edge `NativeMessagingHosts\com.ebcsj.hyperdl` after enabling it in Settings.
+- [ ] An invalid extension ID is rejected before a manifest or registry key is written.
 - [ ] No removed integration or host files are installed.
 
 ## Download workflows
@@ -32,6 +34,15 @@ destructive checks against real user downloads or recovery data.
 - [ ] Open the selected download folder.
 - [ ] Verify the completed file and its expected length.
 
+## Update consent
+
+- [ ] A build with `+<commit>` informational version detects a newer release.
+- [ ] Choosing **No** deletes the downloaded installer and closing the app does
+      not launch it.
+- [ ] The skipped release is remembered; **Check for updates now** can review it.
+- [ ] Choosing **Yes** re-verifies SHA-256 and launches the installer.
+- [ ] Replacing the installer after verification causes the launch to fail.
+
 ## Uninstallation
 
 - [ ] Uninstall from Windows Settings.
@@ -42,6 +53,8 @@ destructive checks against real user downloads or recovery data.
 - [ ] Windows Installed Apps entry is removed.
 - [ ] Completed user downloads are retained.
 - [ ] `.part` files outside the installation directory are retained.
+- [ ] Chrome/Edge native messaging registry keys and `com.ebcsj.hyperdl.json`
+      are removed.
 - [ ] `%LOCALAPPDATA%\HyperDL` settings and history are retained.
 - [ ] Reinstall works after uninstall.
 - [ ] Upgrade installation works.

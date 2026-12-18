@@ -27,6 +27,17 @@ internal sealed class ConcurrencyGate
         }
     }
 
+    public int Limit
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _limit;
+            }
+        }
+    }
+
     public void SetLimit(int limit)
     {
         lock (_sync)
@@ -51,7 +62,8 @@ internal sealed class ConcurrencyGate
             _waiters.Enqueue(waiter);
             if (cancellationToken.CanBeCanceled)
             {
-                cancellationToken.Register(() => waiter.Completion.TrySetCanceled(cancellationToken));
+                waiter.Registration = cancellationToken.Register(
+                    () => waiter.Completion.TrySetCanceled(cancellationToken));
             }
 
             return waiter.Completion.Task;
@@ -63,6 +75,7 @@ internal sealed class ConcurrencyGate
         while (_active < _limit && _waiters.Count > 0)
         {
             var waiter = _waiters.Dequeue();
+            waiter.Registration.Dispose();
             if (waiter.Completion.Task.IsCompleted)
             {
                 continue;
@@ -91,6 +104,7 @@ internal sealed class ConcurrencyGate
         public CancellationToken CancellationToken { get; } = cancellationToken;
         public TaskCompletionSource<Lease> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public CancellationTokenRegistration Registration { get; set; }
     }
 
     public sealed class Lease : IDisposable

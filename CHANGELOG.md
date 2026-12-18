@@ -4,6 +4,36 @@ All notable changes to HyperDL. Formats follow the release notes shipped with
 each version; tags are published on the
 [GitHub Releases page](https://github.com/ebcsj/HyperDL/releases).
 
+## [1.4.1] - 2026-11-11
+
+### Fixed
+- The updater now ignores `+<commit>` build metadata in the application version,
+  so v1.4.1 and later can actually detect newer releases.
+- Declining an update deletes the downloaded installer and can never launch it
+  when the application exits.
+- A completed single-connection download no longer leaves a pending queue row
+  that is downloaded again after restart.
+- Concurrent downloads with the same server-provided file name now reserve
+  distinct destination paths.
+- The global connection limiter no longer leaks capacity or leaves workers
+  waiting after a rejection.
+- HTTP/2, buffer mode, and dynamic-segmentation settings now reach the engine;
+  changing those settings recreates the engine for new downloads.
+- Download failures now notify the UI of status/action-state changes.
+- Removing an active job marks it as removed and waits for cancellation instead
+  of allowing a later database write to recreate it.
+- Local file/disk errors no longer trigger a full network retry; the completion
+  rename is not repeated as a download attempt.
+- Native messaging validates Chrome/Edge extension IDs and carries the
+  `confirm` setting through to the app.
+
+### Changed
+- Single-connection downloads are explicitly not pausable; cancel them instead.
+- Declining an update remembers the skipped release so the same download is not
+  repeated on every startup; **Check for updates now** bypasses that marker.
+- The installer registers a single-instance mutex and removes Chrome/Edge native
+  messaging registrations on uninstall.
+
 ## [1.4.0] - 2026-11-02
 
 ### Added

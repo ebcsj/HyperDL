@@ -4,11 +4,11 @@ Use this checklist for every public HyperDL release. Release tags must look like
 
 ## 1. Version bump
 
-- [ ] Update `<Version>` in `HyperDL.csproj` (currently `1.4.0`).
-- [ ] Update `#define AppVersion` in `installer/HyperDL.iss` (currently `1.4.0.0`).
+- [ ] Update `<Version>` in `HyperDL.csproj` (currently `1.4.1`).
+- [ ] Update `#define AppVersion` in `installer/HyperDL.iss` (currently `1.4.1.0`).
 - [ ] Update the extension version in its manifest under `extension/`.
 - [ ] Grep the docs for old version strings and update them.
-- [ ] Confirm the release tag matches the version (`vX.Y.Z`).
+- [ ] Run `scripts/verify-release.ps1 -Tag vX.Y.Z` and require it to pass.
 
 ## 2. Tests and build
 
@@ -16,6 +16,9 @@ Use this checklist for every public HyperDL release. Release tags must look like
 - [ ] `dotnet build HyperDL.sln -c Release`
 - [ ] `dotnet test HyperDL.sln -c Release --no-build`
 - [ ] Confirm the `Build` workflow is green on `main`/`master`.
+- [ ] Verify update parsing from a `+<commit>` informational version.
+- [ ] Verify declining an update deletes the installer and closing the app does not launch it.
+- [ ] Verify accepting an update re-verifies SHA-256 before launch.
 
 ## 3. Installer
 

@@ -12,7 +12,8 @@ public sealed record IpcJobSnapshot(
     long BytesDownloaded,
     long? TotalBytes,
     string? TargetPath,
-    string? Sha256);
+    string? Sha256,
+    string StatusCode = "Unknown");
 
 public sealed record IpcResponse(
     bool Ok,
@@ -89,7 +90,8 @@ public static class IpcProtocol
                 bytesDownloaded = job.BytesDownloaded,
                 totalBytes = job.TotalBytes,
                 targetPath = job.TargetPath,
-                sha256 = job.Sha256
+                sha256 = job.Sha256,
+                statusCode = job.StatusCode
             });
         var options = new JsonSerializerOptions
         {

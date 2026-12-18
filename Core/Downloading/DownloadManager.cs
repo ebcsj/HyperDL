@@ -91,6 +91,13 @@ public sealed class DownloadManager : IAsyncDisposable
                 job.SetTargetPath(session.FinalPath);
             }
 
+            if (!string.IsNullOrWhiteSpace(session.RecoveryError))
+            {
+                job.SetError(
+                    new InvalidDataException(session.RecoveryError),
+                    session.Status);
+            }
+
             AddJob(job);
             if (autoResume &&
                 session.Status is DownloadSessionStatus.Paused or DownloadSessionStatus.Recoverable)
@@ -179,10 +186,14 @@ public sealed class DownloadManager : IAsyncDisposable
             return false;
         }
 
-        var connections = Math.Clamp(
-            requestedConnections ?? _settings.ConnectionCount,
-            0,
-            DownloadEngine.MaximumSegmentCount);
+        var connections = requestedConnections ?? _settings.ConnectionCount;
+        if (connections is not (0 or 1 or 2 or 4 or 8 or 16 or 32 or 64))
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(requestedConnections),
+                "Connections must be Auto, 1, 2, 4, 8, 16, 32, or 64.");
+        }
+
         var metadata = CreateQueuedMetadata(uri, null);
         var job = new DownloadJob(
             metadata,
@@ -225,13 +236,13 @@ public sealed class DownloadManager : IAsyncDisposable
     /// Sets or clears a future start time for a queued (not yet probed) job.
     /// Running or finished jobs ignore schedules.
     /// </summary>
-    public void Schedule(DownloadJob job, DateTime? startAfter)
+    public bool Schedule(DownloadJob job, DateTime? startAfter)
     {
         ArgumentNullException.ThrowIfNull(job);
         if (_disposed || job.Session is not null ||
             job.Status is DownloadSessionStatus.Completed or DownloadSessionStatus.Cancelled)
         {
-            return;
+            return false;
         }
 
         job.SetSchedule(startAfter);
@@ -246,6 +257,8 @@ public sealed class DownloadManager : IAsyncDisposable
         {
             PersistPending(job);
         }
+
+        return true;
     }
 
     public void Pause(DownloadJob job)
@@ -253,6 +266,13 @@ public sealed class DownloadManager : IAsyncDisposable
         ArgumentNullException.ThrowIfNull(job);
         if (_disposed || job.Status is DownloadSessionStatus.Completed or DownloadSessionStatus.Cancelled)
         {
+            return;
+        }
+
+        if (job.Status == DownloadSessionStatus.Downloading && job.Session is null)
+        {
+            // A single-connection fallback has no resumable offsets. Cancelling
+            // is the honest operation; pretending to pause would lose progress.
             return;
         }
 
@@ -321,7 +341,7 @@ public sealed class DownloadManager : IAsyncDisposable
     {
         foreach (var job in SnapshotJobs())
         {
-            if (job.Status is DownloadSessionStatus.Downloading or DownloadSessionStatus.Waiting)
+            if (job.CanPause)
             {
                 Pause(job);
             }
@@ -344,6 +364,7 @@ public sealed class DownloadManager : IAsyncDisposable
         CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(job);
+        job.Removed = true;
         job.CancelRequested = true;
         job.Cancellation?.Cancel();
 
@@ -351,11 +372,19 @@ public sealed class DownloadManager : IAsyncDisposable
         {
             try
             {
-                await task.WaitAsync(TimeSpan.FromSeconds(5), cancellationToken).ConfigureAwait(false);
+                await task.WaitAsync(TimeSpan.FromSeconds(10), cancellationToken)
+                    .ConfigureAwait(false);
+            }
+            catch (TimeoutException)
+            {
+                job.Removed = false;
+                throw new InvalidOperationException(
+                    "The download did not stop in time and was not removed.");
             }
             catch
             {
-                // Removal must not block on a wedged network read.
+                job.Removed = false;
+                throw;
             }
         }
 
@@ -364,6 +393,7 @@ public sealed class DownloadManager : IAsyncDisposable
             _jobs.Remove(job);
         }
 
+        job.Session?.ReleasePathReservation();
         await _database.DeleteSessionAsync(job.Id, cancellationToken).ConfigureAwait(false);
         ForgetPending(job);
         await FlushPendingWritesAsync().ConfigureAwait(false);
@@ -729,8 +759,19 @@ public sealed class DownloadManager : IAsyncDisposable
                     progress,
                     cancellationToken,
                     job.BufferMode).ConfigureAwait(false);
+                if (job.Removed)
+                {
+                    return;
+                }
+
                 await _database.SaveSessionAsync(session).ConfigureAwait(false);
+                await DeletePendingQuietlyAsync(job).ConfigureAwait(false);
                 var sha256 = await ComputeHashQuietlyAsync(path, cancellationToken).ConfigureAwait(false);
+                if (job.Removed)
+                {
+                    return;
+                }
+
                 RunOnUi(() =>
                 {
                     job.SetSha256(sha256);
@@ -747,7 +788,18 @@ public sealed class DownloadManager : IAsyncDisposable
                     cancellationToken,
                     job.RequestedConnections,
                     job.BufferMode).ConfigureAwait(false);
+                if (job.Removed)
+                {
+                    return;
+                }
+
+                await DeletePendingQuietlyAsync(job).ConfigureAwait(false);
                 var sha256 = await ComputeHashQuietlyAsync(path, cancellationToken).ConfigureAwait(false);
+                if (job.Removed)
+                {
+                    return;
+                }
+
                 RunOnUi(() =>
                 {
                     job.SetSha256(sha256);
@@ -759,6 +811,11 @@ public sealed class DownloadManager : IAsyncDisposable
         }
         catch (OperationCanceledException)
         {
+            if (job.Removed)
+            {
+                return;
+            }
+
             // A restarted or superseded run must not touch the job state.
             if (job.Cancellation is null || job.Cancellation.Token != cancellationToken)
             {
@@ -777,10 +834,9 @@ public sealed class DownloadManager : IAsyncDisposable
 
                 SetStatus(job, DownloadSessionStatus.Paused);
                 await SaveQuietlyAsync(session).ConfigureAwait(false);
-                if (session is null)
-                {
-                    ForgetPending(job);
-                }
+                // Keep the pending row for a paused job that has not created a
+                // resumable session yet. Deleting it here would make the job
+                // disappear after a restart.
             }
             else
             {
@@ -796,6 +852,11 @@ public sealed class DownloadManager : IAsyncDisposable
         }
         catch (Exception exception)
         {
+            if (job.Removed)
+            {
+                return;
+            }
+
             // A restarted or superseded run must not touch the job state.
             if (job.Cancellation is null || job.Cancellation.Token != cancellationToken)
             {
@@ -844,6 +905,14 @@ public sealed class DownloadManager : IAsyncDisposable
         {
             return null;
         }
+    }
+
+    private async Task DeletePendingQuietlyAsync(DownloadJob job)
+    {
+        // Queue the deletion behind the initial SavePendingAsync. Deleting the
+        // row directly here can race with that queued save and recreate it.
+        ForgetPending(job);
+        await FlushPendingWritesAsync().ConfigureAwait(false);
     }
 
     private async Task SaveQuietlyAsync(DownloadSession? session)    {

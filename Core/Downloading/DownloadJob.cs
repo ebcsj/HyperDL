@@ -29,6 +29,7 @@ public sealed class DownloadJob : INotifyPropertyChanged
     private string? _actualSha256;
     private DateTime? _startAfter;
     private IReadOnlyList<DownloadSegmentProgress>? _segmentsSnapshot;
+    private bool _removed;
 
     public DownloadJob(
         DownloadMetadata metadata,
@@ -138,7 +139,22 @@ public sealed class DownloadJob : INotifyPropertyChanged
         _ => "StatusUnknown"
     };
 
-    public string StatusText => LocalizationManager.GetString(StatusResourceKey);
+    public string StatusText
+    {
+        get
+        {
+            if (Status == DownloadSessionStatus.Waiting &&
+                StartAfter is { } startAfter &&
+                startAfter > DateTime.Now)
+            {
+                return string.Format(
+                    LocalizationManager.GetString("StatusScheduledFormat"),
+                    startAfter.ToString("yyyy-MM-dd HH:mm"));
+            }
+
+            return LocalizationManager.GetString(StatusResourceKey);
+        }
+    }
 
     public long BytesDownloaded
     {
@@ -310,11 +326,16 @@ public sealed class DownloadJob : INotifyPropertyChanged
     }
 
     public bool IsResumable => Session is not null;
-    public bool CanPause => Status is DownloadSessionStatus.Downloading or DownloadSessionStatus.Waiting;
-    public bool CanResume => Status is DownloadSessionStatus.Paused or
-        DownloadSessionStatus.Recoverable or
-        DownloadSessionStatus.Cancelled or
-        DownloadSessionStatus.Failed;
+    public bool CanPause =>
+        Status == DownloadSessionStatus.Waiting ||
+        (Status == DownloadSessionStatus.Downloading && Session is not null);
+    public bool CanResume =>
+        (Status == DownloadSessionStatus.Paused && Session is null) ||
+        (Session is not null &&
+         Status is (DownloadSessionStatus.Paused or
+             DownloadSessionStatus.Recoverable or
+             DownloadSessionStatus.Cancelled or
+             DownloadSessionStatus.Failed));
     public bool CanCancel => Status is DownloadSessionStatus.Downloading or
         DownloadSessionStatus.Waiting or
         DownloadSessionStatus.Pausing or
@@ -368,6 +389,25 @@ public sealed class DownloadJob : INotifyPropertyChanged
     internal Task? RunTask { get; set; }
     internal bool PauseRequested { get; set; }
     internal bool CancelRequested { get; set; }
+
+    internal bool Removed
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _removed;
+            }
+        }
+
+        set
+        {
+            lock (_sync)
+            {
+                _removed = value;
+            }
+        }
+    }
 
     internal void ApplyMetadata(DownloadMetadata metadata)
     {
@@ -485,10 +525,18 @@ public sealed class DownloadJob : INotifyPropertyChanged
             }
 
             _status = status;
+            if (status is DownloadSessionStatus.Completed or
+                DownloadSessionStatus.Failed or
+                DownloadSessionStatus.Cancelled or
+                DownloadSessionStatus.Paused)
+            {
+                _activeConnections = 0;
+                _bytesPerSecond = 0;
+            }
+
             if (status == DownloadSessionStatus.Completed)
             {
                 _percentage = 100;
-                _bytesPerSecond = 0;
             }
         }
 
@@ -500,6 +548,9 @@ public sealed class DownloadJob : INotifyPropertyChanged
         Raise(nameof(ProgressText));
         Raise(nameof(SpeedText));
         Raise(nameof(EtaText));
+        Raise(nameof(ActiveConnections));
+        Raise(nameof(ConnectionCount));
+        Raise(nameof(CanPause));
         Raise(nameof(CanPause));
         Raise(nameof(CanResume));
         Raise(nameof(CanCancel));
@@ -514,7 +565,6 @@ public sealed class DownloadJob : INotifyPropertyChanged
         {
             _errorMessage = exception.Message;
             _errorKind = DownloadErrorClassifier.Classify(exception);
-            _status = status;
             _bytesPerSecond = 0;
         }
 
@@ -522,6 +572,8 @@ public sealed class DownloadJob : INotifyPropertyChanged
         Raise(nameof(ErrorText));
         Raise(nameof(ErrorDetailsText));
         Raise(nameof(ErrorKind));
+        Raise(nameof(SpeedText));
+        Raise(nameof(EtaText));
         SetStatus(status);
     }
 
@@ -554,6 +606,7 @@ public sealed class DownloadJob : INotifyPropertyChanged
 
         Raise(nameof(StartAfter));
         Raise(nameof(ScheduleText));
+        Raise(nameof(StatusText));
     }
 
     internal void ClearError()

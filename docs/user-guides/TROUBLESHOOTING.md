@@ -23,8 +23,8 @@
 ## 無法暫停或繼續
 
 暫停／繼續只支援已確認 Range 能力、檔案大小已知的分段下載。單連線 fallback
-不支援續傳。若伺服器拒絕 Range、檔案長度未知或探測結果不可靠，請讓下載完成，
-或取消後重新開始。
+沒有可續傳的 offset，暫停指令會停用，請改用取消。若伺服器拒絕 Range、檔案長度
+未知或探測結果不可靠，請讓下載完成，或取消後重新開始。
 
 續傳前，HyperDL 會再次探測來源並比較可用的檔案大小、ETag、Last-Modified 及
 Range 資訊。如果來源已變更或無法重新確認，下載會停止，以避免把不同版本的資料
@@ -59,6 +59,15 @@ HyperDL 將設定及下載 metadata 保存在 `%LOCALAPPDATA%\HyperDL`。若 UI 
 或預期值輸入錯誤。請重新下載後再比對；在不確認前不要開啟或信任不相符的檔案。
 HyperDL 會保留已完成的檔案於磁碟，直到你自行刪除。
 
+## 自動更新找不到 v1.4.1
+
+v1.4.0 的版本解析器會拒絕 .NET SDK 附加在版本字串中的 `+<commit>` metadata，
+因此更新器看不到新版本。請手動安裝一次 `HyperDL_1.4.1_Setup.exe`；從 v1.4.1
+起，可在設定的「立即檢查更新」手動檢查，不必等啟動。
+
+拒絕更新時，安裝檔會刪除並記住略過的版本；關閉程式不會在稍後安裝。需要再次
+查看時，請使用手動檢查。
+
 ## 排程的下載沒有開始
 
 排程的工作會在佇列中等待到指定時間。右鍵該工作選擇 `排程…`；清空輸入框並確認
@@ -67,9 +76,9 @@ HyperDL 會保留已完成的檔案於磁碟，直到你自行刪除。
 ## 原生訊息無法連線
 
 1. 在擴充功能選項頁複製**擴充功能 ID**。
-2. 在 HyperDL 設定啟用「原生訊息」並貼上 ID 後儲存。這會在
-   `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.ebcsj.hyperdl`
-   註冊主機。
+2. 在 HyperDL 設定啟用「原生訊息」並貼上 ID 後儲存。這會在 Chrome 與 Edge 的
+   `NativeMessagingHosts\com.ebcsj.hyperdl` 機碼註冊主機，並在
+   `%LOCALAPPDATA%\HyperDL` 寫入 manifest。
 3. 到 `chrome://extensions` 重新載入擴充功能。若交付仍退回 `hyperdl://`
    協定確認框，代表主機註冊不存在或 ID 不符；協定後備永遠可用。
 

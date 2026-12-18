@@ -24,6 +24,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        RegisterGlobalExceptionHandlers();
 
         // Native-messaging host mode: Chrome launched HyperDL.exe over stdio.
         // No window, no mutex — the process lives as long as the pipe does.
@@ -127,6 +128,44 @@ public partial class App : Application
                 MessageBoxImage.Error);
             Shutdown();
         }
+    }
+
+    private void RegisterGlobalExceptionHandlers()
+    {
+        DispatcherUnhandledException += (_, args) =>
+        {
+            DiagnosticsLog.Error("Unhandled UI exception", args.Exception);
+            try
+            {
+                MessageBox.Show(
+                    string.Format(
+                        LocalizationManager.GetString("UnexpectedErrorFormat"),
+                        args.Exception.Message),
+                    LocalizationManager.GetString("UnexpectedErrorTitle"),
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+            }
+            catch
+            {
+                // The application is already in a degraded state.
+            }
+
+            args.Handled = true;
+        };
+
+        AppDomain.CurrentDomain.UnhandledException += (_, args) =>
+        {
+            if (args.ExceptionObject is Exception exception)
+            {
+                DiagnosticsLog.Error("Unhandled application exception", exception);
+            }
+        };
+
+        TaskScheduler.UnobservedTaskException += (_, args) =>
+        {
+            DiagnosticsLog.Error("Unobserved task exception", args.Exception);
+            args.SetObserved();
+        };
     }
 
     protected override void OnExit(ExitEventArgs e)
@@ -250,6 +289,14 @@ public partial class App : Application
                         continue;
                     }
 
+                    if (line.Length > 1_048_576)
+                    {
+                        await writer.WriteLineAsync(IpcProtocol.BuildResponse(
+                            new IpcResponse(false, "Request is too large.", null, null)))
+                            .ConfigureAwait(false);
+                        continue;
+                    }
+
                     var response = await Dispatcher.InvokeAsync<Task<string>>(async () =>
                     {
                         if (_window is null)
@@ -359,14 +406,30 @@ public partial class App : Application
 
             if (type == "add" &&
                 document.RootElement.TryGetProperty("url", out var urlElement) &&
-                urlElement.GetString() is { Length: > 0 } url)
+                urlElement.GetString() is { Length: > 0 and <= 8192 } url &&
+                Uri.TryCreate(url, UriKind.Absolute, out var parsedUri) &&
+                DownloadUrlValidator.IsSupported(parsedUri))
             {
-                var connections = document.RootElement.TryGetProperty("connections", out var connectionsElement) &&
-                                  connectionsElement.TryGetInt32(out var parsedConnections)
-                    ? parsedConnections.ToString()
-                    : null;
-                var payload = $"hyperdl://add?url={Uri.EscapeDataString(url)}" +
-                              (connections is not null ? $"&connections={connections}" : string.Empty);
+                var query = new List<string>
+                {
+                    $"url={Uri.EscapeDataString(url)}"
+                };
+
+                if (document.RootElement.TryGetProperty("connections", out var connectionsElement) &&
+                    connectionsElement.TryGetInt32(out var parsedConnections) &&
+                    parsedConnections is 0 or 1 or 2 or 4 or 8 or 16 or 32 or 64)
+                {
+                    query.Add($"connections={parsedConnections}");
+                }
+
+                if (document.RootElement.TryGetProperty("confirm", out var confirmElement) &&
+                    confirmElement.TryGetInt32(out var parsedConfirm) &&
+                    parsedConfirm is 0 or 1)
+                {
+                    query.Add($"confirm={parsedConfirm}");
+                }
+
+                var payload = "hyperdl://add?" + string.Join('&', query);
                 var forwarded = await ForwardToRunningInstanceAsync(payload).ConfigureAwait(false);
                 return forwarded
                     ? JsonSerializer.Serialize(new { ok = true })
@@ -383,12 +446,19 @@ public partial class App : Application
 
     public static void ApplyTheme(bool dark)
     {
-        var source = new Uri(
-            $"Themes/{(dark ? "Dark" : "Light")}.xaml",
-            UriKind.Relative);
-        var dictionary = new ResourceDictionary { Source = source };
-        Application.Current.Resources.MergedDictionaries.Clear();
-        Application.Current.Resources.MergedDictionaries.Add(dictionary);
+        try
+        {
+            var source = new Uri(
+                $"Themes/{(dark ? "Dark" : "Light")}.xaml",
+                UriKind.Relative);
+            var dictionary = new ResourceDictionary { Source = source };
+            Application.Current.Resources.MergedDictionaries.Clear();
+            Application.Current.Resources.MergedDictionaries.Add(dictionary);
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLog.Error("Theme could not be loaded", exception);
+        }
     }
 
     private static HyperDLSettings LoadSettings(out string? error)

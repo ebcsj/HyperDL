@@ -11,7 +11,8 @@
 
 - FTP 或 FTPS。請勿在 HTTP 網址中輸入 FTP 憑證，也不要預期 FTP 網址可用。
 - BitTorrent、magnet 連結或 tracker 操作。
-- 更新資訊來源或更新套件安裝。
+- 靜默或強制更新；更新只從官方 GitHub Release 下載、驗證 checksum，並在
+  使用者確認後安裝。
 
 不會繞過 DRM 或受保護服務的存取控制。
 

@@ -4,6 +4,17 @@ These scripts exercise HyperDL's HTTP Range assumptions without changing the
 application. Both run on Windows PowerShell 5.1 and PowerShell 7, bind only to
 loopback, and use only in-box .NET types. No packages or downloads are needed.
 
+## `verify-release.ps1`
+
+Checks that the csproj version, installer `AppVersion`, and extension manifest
+version agree. Pass a release tag to also require the tag to match:
+
+```powershell
+.\scripts\verify-release.ps1 -Tag v1.4.1
+```
+
+CI runs this before restore/build.
+
 ## `test-server.ps1`
 
 Serves one file at `http://127.0.0.1:PORT/file.bin` and changes its HTTP

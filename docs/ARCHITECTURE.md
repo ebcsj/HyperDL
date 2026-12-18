@@ -86,7 +86,7 @@ Unknown-length or non-range fallback downloads are not persisted as resumable
 sessions. Pause/resume and crash recovery are therefore not available for that
 path.
 
-## Shell integration (v1.2)
+## Shell integration
 
 - The window minimizes and closes into the notification tray when
   `MinimizeToTray` is enabled (the default); the tray menu restores the
@@ -98,11 +98,28 @@ path.
   clipboard content leaves the machine.
 - When `ShutdownWhenComplete` is enabled and every queued download has
   finished, HyperDL asks for confirmation before shutting Windows down.
+- The Chrome extension can use the `hyperdl://` protocol or native messaging.
+  Native host registration validates the browser extension ID and writes a
+  manifest for Chrome and Edge. The extension only hands over direct
+  HTTP/HTTPS URLs.
+
+## Updates
+
+- The update check compares the GitHub release tag with the application
+  version. Build metadata (`+<commit>`) is ignored for precedence.
+- The installer and `SHA256SUMS.txt` are downloaded from an HTTPS GitHub
+  release into a unique temporary directory. The installer hash is verified
+  before and immediately before launch.
+- A downloaded update is only run after explicit confirmation. Declining
+  deletes the installer, records the skipped tag, and cannot be reversed by
+  closing the application.
+- A downloaded update does not hold a download slot and is independent of the
+  download queue.
 
 ## Current boundaries
 
 - Supported network schemes: HTTP and HTTPS direct-file URLs.
-- Not implemented: FTP/FTPS, BitTorrent, automatic updates, and DRM or
+- Not implemented: FTP/FTPS, BitTorrent, silent updates, and DRM or
   access-control bypass.
 - Downloads and settings belong to the user; normal application uninstall
   does not remove download folders or `%LOCALAPPDATA%\HyperDL`.

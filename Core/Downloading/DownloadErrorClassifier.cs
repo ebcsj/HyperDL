@@ -94,7 +94,7 @@ public static class DownloadErrorClassifier
     {
         const int DiskFull = unchecked((int)0x80070070);
         const int HandleDiskFull = unchecked((int)0x80070027);
-        const int DiskQuota = unchecked((int)0x80070027);
+        const int DiskQuota = unchecked((int)0x8007050F);
         return exception.HResult is DiskFull or HandleDiskFull or DiskQuota;
     }
 }

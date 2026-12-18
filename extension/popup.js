@@ -177,6 +177,25 @@ function buildProtocolUrl(url, connections, confirm) {
  * way for Chrome to hand a custom protocol to the operating system. The popup
  * stays open, but Chrome may suppress its contents while the OS prompt is up.
  */
+async function sendViaNativeMessaging(url, connections, confirm) {
+  if (!chrome.runtime.sendNativeMessage) {
+    return false;
+  }
+
+  try {
+    const response = await chrome.runtime.sendNativeMessage("com.ebcsj.hyperdl", {
+      type: "add",
+      url: url,
+      connections: connections === "auto" ? 0 : Number(connections),
+      confirm: confirm ? 1 : 0,
+    });
+    return Boolean(response && response.ok);
+  } catch (error) {
+    console.warn("HyperDL: native messaging unavailable, falling back to hyperdl://.", error);
+    return false;
+  }
+}
+
 function launchProtocol(protocolUrl) {
   const anchor = document.createElement("a");
   anchor.href = protocolUrl;
@@ -187,7 +206,7 @@ function launchProtocol(protocolUrl) {
   anchor.remove();
 }
 
-function handleSubmit(event) {
+async function handleSubmit(event) {
   event.preventDefault();
 
   const url = parseHttpUrl(currentTabUrl);
@@ -200,10 +219,20 @@ function handleSubmit(event) {
     ? elements.connections.value
     : DEFAULT_SETTINGS.connections;
 
+  elements.send.disabled = true;
+  setStatus("Sending to HyperDL…");
+
+  if (await sendViaNativeMessaging(currentTabUrl, connections, confirmInApp)) {
+    setStatus("Sent to HyperDL.", "success");
+    elements.send.disabled = false;
+    return;
+  }
+
   launchProtocol(buildProtocolUrl(currentTabUrl, connections, confirmInApp));
   setStatus(
     "Opening HyperDL... If nothing happens, make sure HyperDL is installed and the hyperdl:// protocol is registered."
   );
+  elements.send.disabled = false;
 }
 
 async function initialize() {

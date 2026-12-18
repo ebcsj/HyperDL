@@ -17,6 +17,9 @@
 - [ ] 應用程式圖示、版本及發行者顯示正確。
 - [ ] 已安裝應用程式檔案存在。
 - [ ] `HKCU\Software\Classes\hyperdl` 已註冊 `hyperdl://` 協定。
+- [ ] 在設定啟用原生訊息後，Chrome/Edge 的
+      `NativeMessagingHosts\com.ebcsj.hyperdl` 機碼存在。
+- [ ] 無效 extension ID 會在寫入 manifest 或機碼前被拒絕。
 - [ ] 未安裝已移除的整合功能或主機檔案。
 
 ## 下載流程
@@ -32,6 +35,14 @@
 - [ ] 開啟選取的下載資料夾。
 - [ ] 確認完成檔案及預期長度。
 
+## 更新同意
+
+- [ ] 含 `+<commit>` informational version 的建置可偵測較新 release。
+- [ ] 選「否」會刪除 installer，之後關閉程式不會執行它。
+- [ ] 會記住略過版本；「立即檢查更新」可再次查看。
+- [ ] 選「是」會再次驗證 SHA-256 並啟動 installer。
+- [ ] 驗證後替換 installer 會讓啟動失敗。
+
 ## 解除安裝
 
 - [ ] 從 Windows 設定解除安裝。
@@ -42,6 +53,7 @@
 - [ ] 移除 Windows「已安裝的應用程式」項目。
 - [ ] 保留已完成的使用者下載。
 - [ ] 保留安裝目錄以外的 `.part` 檔案。
+- [ ] 移除 Chrome/Edge native messaging 機碼及 `com.ebcsj.hyperdl.json`。
 - [ ] 保留 `%LOCALAPPDATA%\HyperDL` 設定及歷史紀錄。
 - [ ] 解除安裝後可重新安裝。
 - [ ] 升級安裝正常運作。

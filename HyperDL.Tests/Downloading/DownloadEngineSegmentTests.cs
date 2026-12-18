@@ -64,6 +64,43 @@ public class DownloadEngineSegmentTests
         Assert.Equal(bytes.LongLength, new FileInfo(outputPath).Length);
     }
 
+    [Fact]
+    public async Task DownloadAsync_HonorsHttp2Option()
+    {
+        var directory = Path.Combine(
+            Path.GetTempPath(),
+            $"HyperDL.Http2-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(directory);
+        try
+        {
+            var handler = new StubHandler((request, _) =>
+            {
+                Assert.Equal(HttpVersion.Version20, request.Version);
+                return Task.FromResult(new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(CreatePatternedBytes(128))
+                });
+            });
+            using var client = new HttpClient(handler);
+            using var engine = new DownloadEngine(
+                client,
+                directory,
+                new DownloadEngineOptions { UseHttp2 = true });
+            var metadata = CreateMetadata(128) with
+            {
+                RangeSupport = ByteRangeSupport.Unsupported
+            };
+
+            var outputPath = await engine.DownloadAsync(metadata);
+
+            Assert.Equal(128, new FileInfo(outputPath).Length);
+        }
+        finally
+        {
+            Directory.Delete(directory, recursive: true);
+        }
+    }
+
     [Theory]
     [InlineData(1)]
     [InlineData(2)]

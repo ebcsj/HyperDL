@@ -34,11 +34,16 @@ public partial class MainWindow : Window
     private bool _allowClose;
     private bool _reallyExit;
     private bool _shutdownPrompted;
-    private string? _pendingInstallerPath;
+    private bool _closing;
     private string? _lastClipboardUrl;
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private DispatcherTimer? _clipboardTimer;
     private ICollectionView? _jobsView;
+    private readonly DownloadPathAllocator _pathAllocator = new();
+    private readonly BandwidthLimiter _bandwidthLimiter = new();
+    private readonly List<DownloadEngine> _engines = [];
+    private readonly UpdateCoordinator _updateCoordinator;
+    private CancellationTokenSource? _updateCancellation;
 
     public MainWindow(
         HyperDLSettings settings,
@@ -50,6 +55,11 @@ public partial class MainWindow : Window
         _activation = activation;
         _startupError = startupError;
 
+        _updateCoordinator = new UpdateCoordinator(
+            FileHash.ComputeSha256Async,
+            LaunchUpdateInstaller,
+            message => DiagnosticsLog.Warn(message));
+        _bandwidthLimiter.SetLimit(settings.SpeedLimitKBps);
         _engine = CreateEngine(_settings);
         GlobalConnectionLimiter.Shared.SetLimit(_settings.GlobalConnectionLimit);
         _manager = new DownloadManager(
@@ -63,6 +73,13 @@ public partial class MainWindow : Window
         JobsGrid.ItemsSource = _manager.Jobs;
         _jobsView = CollectionViewSource.GetDefaultView(JobsGrid.ItemsSource);
         _jobsView.Filter = FilterJob;
+        if (_jobsView is ListCollectionView listView)
+        {
+            listView.IsLiveFiltering = true;
+            listView.LiveFilteringProperties.Add(nameof(DownloadJob.FileName));
+            listView.LiveFilteringProperties.Add(nameof(DownloadJob.SourceUri));
+            listView.LiveFilteringProperties.Add(nameof(DownloadJob.StatusText));
+        }
 
         ApplyWindowBounds();
         ApplyColumnWidths();
@@ -89,26 +106,7 @@ public partial class MainWindow : Window
                 Text = LocalizationManager.GetString("AppTitle"),
                 Visible = true
             };
-            var menu = new System.Windows.Forms.ContextMenuStrip();
-            menu.Items.Add(LocalizationManager.GetString("AppTitle"), null,
-                (_, _) => Dispatcher.Invoke(ShowFromTray));
-            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-            menu.Items.Add(LocalizationManager.GetString("PauseAllButton"), null,
-                (_, _) => Dispatcher.Invoke(() =>
-                {
-                    _manager.PauseAll();
-                    UpdateCommandStates();
-                }));
-            menu.Items.Add(LocalizationManager.GetString("ResumeAllButton"), null,
-                (_, _) => Dispatcher.Invoke(() =>
-                {
-                    _manager.ResumeAll();
-                    UpdateCommandStates();
-                }));
-            menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
-            menu.Items.Add(LocalizationManager.GetString("TrayExitButton"), null,
-                (_, _) => Dispatcher.Invoke(ExitFromTray));
-            _trayIcon.ContextMenuStrip = menu;
+            RebuildTrayMenu();
             _trayIcon.DoubleClick += (_, _) => Dispatcher.Invoke(ShowFromTray);
         }
         catch
@@ -116,6 +114,35 @@ public partial class MainWindow : Window
             // A missing icon or a locked tray must never break the download window.
             _trayIcon = null;
         }
+    }
+
+    private void RebuildTrayMenu()
+    {
+        if (_trayIcon is null)
+        {
+            return;
+        }
+
+        var menu = new System.Windows.Forms.ContextMenuStrip();
+        menu.Items.Add(L("AppTitle"), null, (_, _) => Dispatcher.Invoke(ShowFromTray));
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(L("PauseAllButton"), null, (_, _) => Dispatcher.Invoke(() =>
+        {
+            _manager.PauseAll();
+            UpdateCommandStates();
+        }));
+        menu.Items.Add(L("ResumeAllButton"), null, (_, _) => Dispatcher.Invoke(() =>
+        {
+            _manager.ResumeAll();
+            UpdateCommandStates();
+        }));
+        menu.Items.Add(new System.Windows.Forms.ToolStripSeparator());
+        menu.Items.Add(L("TrayExitButton"), null, (_, _) => Dispatcher.Invoke(ExitFromTray));
+
+        var previous = _trayIcon.ContextMenuStrip;
+        _trayIcon.ContextMenuStrip = menu;
+        _trayIcon.Text = L("AppTitle");
+        previous?.Dispose();
     }
 
     private void ShowFromTray()
@@ -305,29 +332,38 @@ public partial class MainWindow : Window
     private IReadOnlyList<DownloadJob> SelectedJobs =>
         JobsGrid.SelectedItems.OfType<DownloadJob>().ToArray();
 
-    private DataGridColumn[] GridColumns =>
+    private (string Name, DataGridColumn Column)[] GridColumns =>
     [
-        FileColumn,
-        SizeColumn,
-        ProgressColumn,
-        SpeedColumn,
-        EtaColumn,
-        ConnectionsColumn,
-        BufferColumn,
-        StatusColumn
+        ("File", FileColumn),
+        ("Size", SizeColumn),
+        ("Progress", ProgressColumn),
+        ("Speed", SpeedColumn),
+        ("Eta", EtaColumn),
+        ("Connections", ConnectionsColumn),
+        ("Buffer", BufferColumn),
+        ("Status", StatusColumn)
     ];
 
-    private DownloadEngine CreateEngine(HyperDLSettings settings) =>
-        new(
+    private DownloadEngine CreateEngine(HyperDLSettings settings)
+    {
+        var engine = new DownloadEngine(
             client: null,
             downloadDirectory: settings.DownloadDirectory,
-            options: new DownloadEngineOptions
-            {
-                BufferMode = settings.BufferMode,
-                DynamicSegmentation = settings.DynamicSegmentation,
-                MaximumConnectionsPerHost = settings.MaxConnectionsPerHost,
-                SpeedLimitKBps = settings.SpeedLimitKBps
-            });
+            options: settings.ToEngineOptions(),
+            pathAllocator: _pathAllocator,
+            bandwidthLimiter: _bandwidthLimiter);
+        _engines.Add(engine);
+        return engine;
+    }
+
+    private void LaunchUpdateInstaller(string installerPath)
+    {
+        DiagnosticsLog.Info($"Launching verified update installer '{Path.GetFileName(installerPath)}'.");
+        Process.Start(new ProcessStartInfo(installerPath, "/SILENT")
+        {
+            UseShellExecute = true
+        });
+    }
 
     private async void Window_Loaded(object sender, RoutedEventArgs e)
     {
@@ -372,6 +408,7 @@ public partial class MainWindow : Window
         }
 
         _initializing = false;
+        ApplyNativeMessagingSettings(_settings);
         if (_activation is { Uris.Count: > 0 } request)
         {
             await HandleActivationAsync(request);
@@ -383,18 +420,32 @@ public partial class MainWindow : Window
         _ = CheckForUpdatesQuietlyAsync();
     }
 
-    private async Task CheckForUpdatesQuietlyAsync()
+    private async Task CheckForUpdatesQuietlyAsync(bool manual = false)
     {
-        if (!_settings.CheckForUpdates)
+        if (!_settings.CheckForUpdates && !manual)
         {
             return;
         }
 
+        if (_updateCancellation is not null)
+        {
+            return;
+        }
+
+        using var cancellation = new CancellationTokenSource();
+        _updateCancellation = cancellation;
         try
         {
-            var info = await UpdateChecker.CheckLatestAsync().ConfigureAwait(true);
+            SetStatus(manual ? L("CheckingForUpdates") : L("ReadyStatus"));
+            var info = await UpdateChecker.CheckLatestAsync(cancellation.Token)
+                .ConfigureAwait(true);
             if (info is null)
             {
+                if (manual)
+                {
+                    SetStatus(L("UpdateCheckFailed"));
+                }
+
                 return;
             }
 
@@ -403,24 +454,60 @@ public partial class MainWindow : Window
                 ?.InformationalVersion;
             if (!UpdateCheck.IsNewerVersion(current, info.Tag))
             {
+                if (manual)
+                {
+                    SetStatus(string.Format(L("NoUpdateAvailableFormat"), info.Tag));
+                }
+
                 return;
             }
 
-            if (!_settings.AutoUpdateDownload || info.InstallerUrl is null || info.SumsUrl is null)
+            if (!manual &&
+                string.Equals(
+                    _settings.SkippedUpdateTag,
+                    info.Tag,
+                    StringComparison.OrdinalIgnoreCase))
+            {
+                return;
+            }
+
+            if (!_settings.AutoUpdateDownload ||
+                info.InstallerUrl is null ||
+                info.SumsUrl is null)
             {
                 SetStatus(string.Format(L("UpdateAvailableFormat"), info.Tag, info.Url));
+                if (manual)
+                {
+                    MessageBox.Show(
+                        this,
+                        string.Format(L("UpdateAvailableFormat"), info.Tag, info.Url),
+                        L("UpdateReadyTitle"),
+                        MessageBoxButton.OK,
+                        MessageBoxImage.Information);
+                }
+
                 return;
             }
 
-            // Auto-update: download into a temp folder, verify against the
-            // release checksums, then ask before running the installer.
+            if (!UpdateInstaller.IsTrustedAssetUrl(info.InstallerUrl) ||
+                !UpdateInstaller.IsTrustedAssetUrl(info.SumsUrl))
+            {
+                SetStatus(L("UpdateDownloadFailed"));
+                return;
+            }
+
+            var updateDirectory = Path.Combine(
+                Path.GetTempPath(),
+                "HyperDL-update",
+                Guid.NewGuid().ToString("N"));
             var progress = new Progress<double>(value =>
                 SetStatus($"HyperDL {info.Tag} — {value:0}%"));
             var downloaded = await UpdateInstaller.DownloadAndVerifyAsync(
                 info,
-                Path.Combine(Path.GetTempPath(), "HyperDL-update"),
-                progress).ConfigureAwait(true);
-            if (downloaded is null || !downloaded.Verified)
+                updateDirectory,
+                progress,
+                cancellation.Token).ConfigureAwait(true);
+            if (!_updateCoordinator.Prepare(downloaded))
             {
                 SetStatus(L("UpdateDownloadFailed"));
                 return;
@@ -435,18 +522,43 @@ public partial class MainWindow : Window
                 MessageBoxImage.Question);
             if (answer != MessageBoxResult.Yes)
             {
-                _pendingInstallerPath = downloaded.InstallerPath;
-                SetStatus(string.Format(L("UpdateVerifiedFormat"), info.Tag));
+                _updateCoordinator.Decline();
+                _settings = _settings with { SkippedUpdateTag = info.Tag };
+                await SaveSettingsQuietlyAsync();
+                SetStatus(L("UpdatePostponed"));
                 return;
             }
 
-            _pendingInstallerPath = downloaded.InstallerPath;
+            if (!await _updateCoordinator.InstallAsync(cancellation.Token).ConfigureAwait(true))
+            {
+                ShowMessage(
+                    L("UpdateReadyTitle"),
+                    L("UpdateInstallFailed"),
+                    MessageBoxImage.Error);
+                return;
+            }
+
             _reallyExit = true;
             Close();
         }
-        catch
+        catch (OperationCanceledException)
         {
-            // Update checks are best effort and never disturb startup.
+            _updateCoordinator.Cancel();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLog.Error("Update check failed", exception);
+            if (manual)
+            {
+                SetStatus(L("UpdateCheckFailed"));
+            }
+        }
+        finally
+        {
+            if (ReferenceEquals(_updateCancellation, cancellation))
+            {
+                _updateCancellation = null;
+            }
         }
     }
 
@@ -468,7 +580,8 @@ public partial class MainWindow : Window
                     job.BytesDownloaded,
                     job.TotalBytes,
                     job.TargetPath,
-                    job.ActualSha256)).ToArray();
+                    job.ActualSha256,
+                    job.Status.ToString())).ToArray();
                 return new IpcResponse(true, null, jobs, null);
             }
 
@@ -495,6 +608,15 @@ public partial class MainWindow : Window
 
             case "add":
             {
+                if (request.Connections is not (null or 0 or 1 or 2 or 4 or 8 or 16 or 32 or 64))
+                {
+                    return new IpcResponse(
+                        false,
+                        "Connections must be Auto, 1, 2, 4, 8, 16, 32, or 64.",
+                        null,
+                        null);
+                }
+
                 var uris = request.Urls
                     .Select(text => Uri.TryCreate(text, UriKind.Absolute, out var uri) &&
                                     DownloadUrlValidator.IsSupported(uri)
@@ -710,7 +832,7 @@ public partial class MainWindow : Window
     }
 
     private async void RemoveButton_Click(object sender, RoutedEventArgs e) =>
-        await RemoveSelectedAsync(deleteFiles: false);
+        await RunUiOperationAsync(() => RemoveSelectedAsync(deleteFiles: false));
 
     private async Task RemoveSelectedAsync(bool deleteFiles)
     {
@@ -886,13 +1008,22 @@ public partial class MainWindow : Window
             this,
             L("VerifySha256Menu"),
             L("Sha256PromptLabel"),
-            job.ActualSha256 ?? string.Empty);
+            string.Empty);
         if (string.IsNullOrWhiteSpace(expected))
         {
             return;
         }
 
         expected = expected.Trim().ToLowerInvariant();
+        if (expected.Length != 64 || !expected.All(Uri.IsHexDigit))
+        {
+            ShowMessage(
+                L("VerifySha256Menu"),
+                L("Sha256InvalidMessage"),
+                MessageBoxImage.Warning);
+            return;
+        }
+
         SetStatus(L("Sha256Computing"));
         try
         {
@@ -940,7 +1071,7 @@ public partial class MainWindow : Window
 
             if (hash is null)
             {
-                SetStatus(L("Sha256Computing"));
+                SetStatus(L("Sha256Unavailable"));
                 return;
             }
 
@@ -961,6 +1092,16 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (job.Session is not null ||
+            job.Status is DownloadSessionStatus.Completed or DownloadSessionStatus.Cancelled)
+        {
+            ShowMessage(
+                L("ScheduleMenu"),
+                L("ScheduleUnavailableMessage"),
+                MessageBoxImage.Information);
+            return;
+        }
+
         var value = TextPromptWindow.Prompt(
             this,
             L("ScheduleMenu"),
@@ -973,7 +1114,15 @@ public partial class MainWindow : Window
 
         if (string.IsNullOrWhiteSpace(value))
         {
-            _manager.Schedule(job, null);
+            if (!_manager.Schedule(job, null))
+            {
+                ShowMessage(
+                    L("ScheduleMenu"),
+                    L("ScheduleUnavailableMessage"),
+                    MessageBoxImage.Information);
+                return;
+            }
+
             SetStatus(L("ReadyStatus"));
             return;
         }
@@ -984,7 +1133,21 @@ public partial class MainWindow : Window
             return;
         }
 
-        _manager.Schedule(job, start);
+        if (start <= DateTime.Now)
+        {
+            ShowMessage(L("ScheduleMenu"), L("SchedulePastMessage"), MessageBoxImage.Warning);
+            return;
+        }
+
+        if (!_manager.Schedule(job, start))
+        {
+            ShowMessage(
+                L("ScheduleMenu"),
+                L("ScheduleUnavailableMessage"),
+                MessageBoxImage.Information);
+            return;
+        }
+
         SetStatus(string.Format(L("ScheduledForFormat"), start.ToString("yyyy-MM-dd HH:mm")));
     }
 
@@ -1044,10 +1207,10 @@ public partial class MainWindow : Window
     private void ContextCancel_Click(object sender, RoutedEventArgs e) => CancelButton_Click(sender, e);
 
     private async void ContextRemove_Click(object sender, RoutedEventArgs e) =>
-        await RemoveSelectedAsync(deleteFiles: false);
+        await RunUiOperationAsync(() => RemoveSelectedAsync(deleteFiles: false));
 
     private async void ContextDeleteFile_Click(object sender, RoutedEventArgs e) =>
-        await RemoveSelectedAsync(deleteFiles: true);
+        await RunUiOperationAsync(() => RemoveSelectedAsync(deleteFiles: true));
 
     private void OpenFileButton_Click(object sender, RoutedEventArgs e) => OpenSelectedFile();
 
@@ -1138,7 +1301,7 @@ public partial class MainWindow : Window
                 $"{L("ColumnStatus")}: {job.StatusText}",
                 $"{L("ColumnProgress")}: {job.ProgressText}",
                 $"{L("ColumnSpeed")}: {job.SpeedText}",
-                $"{L("ConnectionsDetailLabel")}: {job.ConnectionCount}",
+                $"{L("ConnectionsDetailLabel")}: {job.ActiveConnections}",
                 $"{L("SegmentsLabel")}: {job.SegmentCount}",
                 $"{L("ColumnBuffer")}: {job.BufferModeText}"
             };
@@ -1344,15 +1507,8 @@ public partial class MainWindow : Window
                 return;
             }
 
-            var columns = GridColumns;
-            foreach (var column in columns)
+            foreach (var (name, column) in GridColumns)
             {
-                var name = column.GetType().GetProperty("Name")?.GetValue(column)?.ToString();
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    continue;
-                }
-
                 if (_settings.ColumnWidths.TryGetValue(name, out var width) &&
                     width > 10)
                 {
@@ -1371,14 +1527,8 @@ public partial class MainWindow : Window
         try
         {
             var widths = new Dictionary<string, double>();
-            foreach (var column in GridColumns)
+            foreach (var (name, column) in GridColumns)
             {
-                var name = column.GetType().GetProperty("Name")?.GetValue(column)?.ToString();
-                if (string.IsNullOrWhiteSpace(name))
-                {
-                    continue;
-                }
-
                 if (column.ActualWidth > 10)
                 {
                     widths[name] = column.ActualWidth;
@@ -1475,10 +1625,13 @@ public partial class MainWindow : Window
 
             var http2 = Http2CheckBox.IsChecked == true;
 
+            var dynamicSegmentation = DynamicSegmentationCheckBox.IsChecked == true;
             var engineChanged =
                 !string.Equals(folder, _settings.DownloadDirectory, StringComparison.OrdinalIgnoreCase) ||
                 perHost != _settings.MaxConnectionsPerHost ||
-                http2 != _settings.Http2Enabled;
+                http2 != _settings.Http2Enabled ||
+                bufferMode != _settings.BufferMode ||
+                dynamicSegmentation != _settings.DynamicSegmentation;
 
             var updated = _settings with
             {
@@ -1487,7 +1640,7 @@ public partial class MainWindow : Window
                 MaximumConcurrentDownloads = concurrent,
                 BufferMode = bufferMode,
                 MaxConnectionsPerHost = perHost,
-                DynamicSegmentation = DynamicSegmentationCheckBox.IsChecked == true,
+                DynamicSegmentation = dynamicSegmentation,
                 AutoResume = AutoResumeCheckBox.IsChecked == true,
                 ConfirmExternalDownloads = ConfirmExternalCheckBox.IsChecked == true,
                 MinimizeToTray = MinimizeToTrayCheckBox.IsChecked == true,
@@ -1507,30 +1660,22 @@ public partial class MainWindow : Window
                 WindowTop = Top
             };
 
+            if (updated.NativeMessagingEnabled &&
+                !ProtocolRegistration.IsValidExtensionId(updated.ExtensionId))
+            {
+                throw new InvalidDataException(L("ExtensionIdInvalidMessage"));
+            }
+
             UserSettingsStore.Validate(updated);
             await UserSettingsStore.SaveAsync(updated);
 
             _settings = updated;
             _manager.Settings = updated;
             GlobalConnectionLimiter.Shared.SetLimit(updated.GlobalConnectionLimit);
-            _engine.SetSpeedLimit(updated.SpeedLimitKBps);
+            _bandwidthLimiter.SetLimit(updated.SpeedLimitKBps);
             ApplyClipboardMonitoring();
             App.ApplyTheme(updated.DarkMode);
-            if (updated.NativeMessagingEnabled && updated.ExtensionId.Length > 0)
-            {
-                try
-                {
-                    ProtocolRegistration.RegisterNativeHost(updated.ExtensionId);
-                }
-                catch (Exception nativeException)
-                {
-                    ShowMessage(L("SettingsTitle"), nativeException.Message, MessageBoxImage.Warning);
-                }
-            }
-            else
-            {
-                ProtocolRegistration.UnregisterNativeHost();
-            }
+            ApplyNativeMessagingSettings(updated);
 
             if (engineChanged)
             {
@@ -1548,6 +1693,36 @@ public partial class MainWindow : Window
                 exception.Message,
                 MessageBoxImage.Warning);
         }
+    }
+
+    private void ApplyNativeMessagingSettings(HyperDLSettings settings)
+    {
+        try
+        {
+            if (settings.NativeMessagingEnabled &&
+                ProtocolRegistration.IsValidExtensionId(settings.ExtensionId))
+            {
+                ProtocolRegistration.RegisterNativeHost(settings.ExtensionId);
+            }
+            else
+            {
+                ProtocolRegistration.UnregisterNativeHost();
+            }
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLog.Error("Native messaging registration failed", exception);
+            ShowMessage(
+                L("SettingsTitle"),
+                string.Format(L("NativeMessagingRegisterFailedFormat"), exception.Message),
+                MessageBoxImage.Warning);
+        }
+    }
+
+    private async void CheckForUpdatesButton_Click(object sender, RoutedEventArgs e)
+    {
+        SettingsOverlay.Visibility = Visibility.Collapsed;
+        await CheckForUpdatesQuietlyAsync(manual: true);
     }
 
     private void RegisterProtocolButton_Click(object sender, RoutedEventArgs e)
@@ -1584,7 +1759,7 @@ public partial class MainWindow : Window
         try
         {
             await UserSettingsStore.SaveToAsync(_settings, dialog.FileName);
-            SetStatus(L("SettingsImportedFormat"));
+            SetStatus(L("SettingsExportedFormat"));
         }
         catch (Exception exception)
         {
@@ -1619,15 +1794,23 @@ public partial class MainWindow : Window
 
     private async Task ApplyImportedSettingsAsync(HyperDLSettings imported)
     {
+        if (imported.NativeMessagingEnabled &&
+            !ProtocolRegistration.IsValidExtensionId(imported.ExtensionId))
+        {
+            throw new InvalidDataException(L("ExtensionIdInvalidMessage"));
+        }
+
         await UserSettingsStore.SaveAsync(imported);
         _settings = imported;
         _manager.Settings = imported;
         GlobalConnectionLimiter.Shared.SetLimit(imported.GlobalConnectionLimit);
+        _bandwidthLimiter.SetLimit(imported.SpeedLimitKBps);
         _engine = CreateEngine(imported);
         _manager.UpdateEngine(_engine);
         LocalizationManager.Instance.Apply(imported.Language);
         App.ApplyTheme(imported.DarkMode);
         ApplyClipboardMonitoring();
+        ApplyNativeMessagingSettings(imported);
         foreach (var job in _manager.Jobs)
         {
             job.RefreshLocalization();
@@ -1683,6 +1866,7 @@ public partial class MainWindow : Window
             job.RefreshLocalization();
         }
 
+        RebuildTrayMenu();
         UpdateCommandStates();
     }
 
@@ -1777,6 +1961,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        if (_closing)
+        {
+            e.Cancel = true;
+            return;
+        }
+
         if (!_reallyExit && _settings.MinimizeToTray)
         {
             // Closing hides HyperDL into the notification tray; the tray menu
@@ -1786,9 +1976,12 @@ public partial class MainWindow : Window
             return;
         }
 
+        _closing = true;
         e.Cancel = true;
         _timer.Stop();
         _clipboardTimer?.Stop();
+        _updateCancellation?.Cancel();
+        _updateCoordinator.Cancel();
         SaveColumnWidths();
         _settings = _settings with
         {
@@ -1804,31 +1997,28 @@ public partial class MainWindow : Window
             await _manager.ShutdownAsync();
             await _manager.DisposeAsync();
         }
-        catch
+        catch (Exception exception)
         {
-            // Closing must not throw.
+            DiagnosticsLog.Error("Graceful shutdown failed", exception);
         }
 
+        foreach (var engine in _engines)
+        {
+            try
+            {
+                engine.Dispose();
+            }
+            catch
+            {
+                // Engine cleanup is best effort during shutdown.
+            }
+        }
+
+        _engines.Clear();
         _trayIcon?.Dispose();
         _trayIcon = null;
         _allowClose = true;
         Close();
-
-        if (_pendingInstallerPath is { Length: > 0 } installer && File.Exists(installer))
-        {
-            try
-            {
-                Process.Start(new ProcessStartInfo(installer, "/SILENT")
-                {
-                    UseShellExecute = true
-                });
-            }
-            catch
-            {
-                // Launching the installer is best effort; the file stays in
-                // the temp folder for a manual run.
-            }
-        }
     }
 
     private void ApplyWindowBounds()
@@ -1866,6 +2056,19 @@ public partial class MainWindow : Window
         catch
         {
             // Settings are best effort; a read-only profile must not break downloads.
+        }
+    }
+
+    private async Task RunUiOperationAsync(Func<Task> operation)
+    {
+        try
+        {
+            await operation();
+        }
+        catch (Exception exception)
+        {
+            DiagnosticsLog.Error("UI operation failed", exception);
+            ShowMessage(L("UnexpectedErrorTitle"), exception.Message, MessageBoxImage.Warning);
         }
     }
 

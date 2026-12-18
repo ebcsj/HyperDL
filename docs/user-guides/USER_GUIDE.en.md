@@ -48,9 +48,9 @@ numbered alternative is used.
   confirmed range support and a known file size. Before resuming, HyperDL
   checks the source again and refuses to continue if its size or available
   validators indicate that it changed.
-- The single-connection fallback cannot be paused or resumed. Cancelling
-  stops the job and keeps its `.part` file, so a cancelled segmented job can
-  be resumed from the list later.
+- The single-connection fallback has no resumable offsets. Its Pause command
+  is disabled; use `Cancel` instead. Cancelling keeps the `.part` file, but a
+  single-connection download cannot continue from that data.
 - Removing a job from the list keeps its `.part` file. Use
   `Delete file and remove` to delete the job together with its downloaded and
   partial data; confirm the data is no longer needed first.
@@ -67,7 +67,8 @@ concurrent-download setting controls how many jobs run at the same time.
 Settings are stored in `%LOCALAPPDATA%\HyperDL\settings.json`. Metadata for
 recoverable segmented downloads is stored in
 `%LOCALAPPDATA%\HyperDL\hyperdl.db`; the database does not contain file
-contents. After an unexpected shutdown, paused and interrupted jobs resume on
+contents. Completed single-connection jobs are not retained in the persistent
+history after restart in v1.4.1. After an unexpected shutdown, paused and interrupted jobs resume on
 startup when auto-resume is enabled (the default); otherwise select a
 recoverable job in the list and choose `Resume`. The source is checked again
 before resuming. A single-connection download does not create a recoverable
@@ -95,25 +96,32 @@ down; the shutdown can be cancelled with `shutdown /a`.
 ## Integrity, scheduling, and extras
 
 - When a download finishes, HyperDL computes its SHA-256 hash. Right-click a
-  job and choose `Verify SHA-256…` to compare it against an expected value
-  from the download source; `Copy SHA-256` copies the computed hash.
+  job and choose `Verify SHA-256…` to enter an expected 64-character
+  hexadecimal value; the box starts empty so the app never compares a hash
+  with itself. `Copy SHA-256` copies the computed hash.
 - Right-click a queued (not yet started) job and choose `Schedule…` to set a
   future start time (`yyyy-MM-dd HH:mm`); leave the box empty to clear the
-  schedule. Scheduled jobs wait in the queue until their time arrives.
+  schedule. Only jobs that have not started can be scheduled.
 - Per-segment progress bars appear in the details panel while a segmented
   download runs.
-- `Use HTTP/2` in Settings is experimental and off by default; HTTP/1.1 is
-  used unless enabled.
+- `Use HTTP/2` in Settings is experimental and off by default. Buffer mode,
+  dynamic segmentation, and HTTP/2 changes apply to new downloads.
 - When `Check GitHub for a newer version at startup` is enabled, HyperDL
-  compares the latest GitHub release to its own version and shows a link in
-  the status bar; it never downloads or installs anything.
+  compares the latest GitHub release with its own version. With automatic
+  update download enabled, it downloads the installer, verifies its SHA-256,
+  and asks before installing. Choosing **No** deletes the installer and cannot
+  install it later when the app closes. You can run **Check for updates now**
+  from Settings at any time.
+- v1.4.0 users must install v1.4.1 manually once because the old updater could
+  not parse the SDK's `1.4.0+<commit>` version metadata.
 
 ## Command line, dark theme, and maintenance
 
-- `HyperDL.exe --list` prints the download queue as JSON; `--pause-all`,
-  `--resume-all`, and `--clear-completed` control the running instance;
-  `--import <file>` batch-adds URLs (one per line). Commands talk to the
-  running instance and print a JSON response in the console.
+- `HyperDL.exe --list` prints the download queue as JSON (including a stable
+  `statusCode`); `--pause-all`, `--resume-all`, and `--clear-completed` control
+  the running instance; `--import <file>` batch-adds URLs (one per line).
+  Commands talk to the running instance and print a JSON response in the
+  console.
 - `Dark theme` in Settings switches the UI immediately and persists.
 - `Export settings…` / `Import settings…` in Settings move your
   configuration between machines as JSON.

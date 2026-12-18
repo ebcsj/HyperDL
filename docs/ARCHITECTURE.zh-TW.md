@@ -67,7 +67,7 @@ SQLite 及活動 Worker 數量影響，因此上述數值不是程序總記憶�
 未知長度或不支援 Range 的回退下載不會保存為可續傳工作階段，因此不具備該路徑的暫停／繼續
 及當機恢復功能。
 
-## 殼層整合（v1.2）
+## 殼層整合
 
 - 開啟 `MinimizeToTray`（預設開啟）時，視窗會最小化並關閉到通知區；系統匣
   選單可還原視窗，並提供全部暫停、全部繼續與結束。
@@ -76,11 +76,23 @@ SQLite 及活動 Worker 數量影響，因此上述數值不是程序總記憶�
   直接 HTTP/HTTPS 網址時填入網址框；剪貼簿內容不會離開本機。
 - 開啟 `ShutdownWhenComplete` 且所有佇列下載都完成時，HyperDL 會先詢問確認
   才關閉 Windows。
+- Chrome 擴充功能可透過 `hyperdl://` 或原生訊息傳送連結；native host 會驗證
+  extension ID，並為 Chrome/Edge 寫入 manifest。
+
+## 更新流程
+
+- 更新檢查會比較 GitHub release tag 與應用程式版本；版本 precedence 會忽略
+  `+<commit>` build metadata。
+- installer 與 `SHA256SUMS.txt` 會下載到獨立暫存目錄；installer 在啟動前會
+  再次驗證 SHA-256。
+- 只有使用者明確確認才會執行 installer。拒絕後會刪除 installer、記錄略過版本，
+  關閉程式也不會執行。
+- 更新不佔用下載佇列的並行 slot。
 
 ## 目前支援範圍
 
 - 支援 HTTP 及 HTTPS 直接檔案網址。
-- 不支援 FTP/FTPS、BitTorrent、自動更新，也不提供 DRM 或存取控制繞過。
+- 不支援 FTP/FTPS、BitTorrent、靜默更新，也不提供 DRM 或存取控制繞過。
 - 下載及設定屬於使用者資料；一般解除安裝不會刪除下載目錄或 `%LOCALAPPDATA%\HyperDL`。
 
 其他語言版本：[English](ARCHITECTURE.md)。

@@ -32,6 +32,7 @@ public sealed record HyperDLSettings
     public bool ShutdownWhenComplete { get; init; }
     public bool CheckForUpdates { get; init; } = true;
     public bool AutoUpdateDownload { get; init; } = true;
+    public string SkippedUpdateTag { get; init; } = string.Empty;
     public bool Http2Enabled { get; init; }
     public bool NativeMessagingEnabled { get; init; }
     public string ExtensionId { get; init; } = string.Empty;
@@ -105,6 +106,9 @@ public static class UserSettingsStore
         ArgumentNullException.ThrowIfNull(settings);
         if (settings.ExtensionId is null ||
             settings.ExtensionId.Length > 128 ||
+            (settings.NativeMessagingEnabled && !IsValidExtensionId(settings.ExtensionId)) ||
+            settings.SkippedUpdateTag is null ||
+            settings.SkippedUpdateTag.Length > 128 ||
             string.IsNullOrWhiteSpace(settings.DownloadDirectory) ||
             settings.ConnectionCount is not (0 or 1 or 2 or 4 or 8 or 16 or 32 or 64) ||
             settings.MaximumConcurrentDownloads is < 1 or > 64 ||
@@ -123,6 +127,13 @@ public static class UserSettingsStore
         {
             throw new InvalidDataException("HyperDL settings file contains invalid values.");
         }
+    }
+
+    private static bool IsValidExtensionId(string extensionId)
+    {
+        var value = extensionId.Trim().ToLowerInvariant();
+        return value.Length == 32 &&
+               value.All(character => character is >= 'a' and <= 'p');
     }
 
     public static Task SaveAsync(

@@ -22,7 +22,8 @@ public sealed class TextPromptWindow : Window
         ResizeMode = ResizeMode.NoResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         ShowInTaskbar = false;
-        Background = new SolidColorBrush(Color.FromRgb(0xF4, 0xF6, 0xFB));
+        SetResourceReference(BackgroundProperty, "WindowBackground");
+        SetResourceReference(ForegroundProperty, "TextPrimary");
         FontFamily = new FontFamily("Segoe UI");
         FontSize = 13;
 
@@ -45,10 +46,11 @@ public sealed class TextPromptWindow : Window
             Height = 34,
             Padding = new Thickness(9, 6, 9, 6),
             VerticalContentAlignment = VerticalAlignment.Center,
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0xCB, 0xD5, 0xE1)),
-            BorderThickness = new Thickness(1),
-            Background = Brushes.White
+            BorderThickness = new Thickness(1)
         };
+        _input.SetResourceReference(Control.BackgroundProperty, "InputBackground");
+        _input.SetResourceReference(Control.ForegroundProperty, "TextPrimary");
+        _input.SetResourceReference(Control.BorderBrushProperty, "InputBorder");
         _input.KeyDown += Input_KeyDown;
         Grid.SetRow(_input, 1);
         root.Children.Add(_input);
@@ -65,14 +67,16 @@ public sealed class TextPromptWindow : Window
             Width = 92,
             Height = 34,
             Margin = new Thickness(0, 0, 8, 0),
-            IsCancel = true
+            IsCancel = true,
+            Style = Application.Current?.TryFindResource("ToolButton") as Style
         };
         var ok = new Button
         {
             Content = LocalizationManager.GetString("OkButton"),
             Width = 92,
             Height = 34,
-            IsDefault = true
+            IsDefault = true,
+            Style = Application.Current?.TryFindResource("PrimaryButton") as Style
         };
         ok.Click += (_, _) => Accept();
         buttons.Children.Add(cancel);

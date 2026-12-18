@@ -4,16 +4,18 @@ A Manifest V3 browser extension that hands direct HTTP/HTTPS download links to
 the HyperDL desktop download manager on Windows.
 
 The extension is intentionally small. It does not inject content scripts, read
-page content, collect analytics, or make network requests. Its only integration
-is the local `hyperdl://` protocol handler registered by the HyperDL installer.
+page content, collect analytics, or make network requests. It hands links to the
+local app through Chrome/Edge native messaging when the host is registered, and
+falls back to the `hyperdl://` protocol handler.
 
 ## Requirements
 
 - Windows with HyperDL installed.
 - A current Chromium-based browser (Chrome, Edge, Brave, or another Chromium
   browser) with Manifest V3 support.
-- The `hyperdl://` protocol registered by the HyperDL installer. If the app was
-  installed without protocol registration, reinstall or repair HyperDL.
+- Either native messaging (paste the extension ID into HyperDL Settings) or the
+  `hyperdl://` protocol registered by the installer. Native messaging avoids
+  the external-protocol prompt.
 
 ## Install with "Load unpacked"
 
@@ -37,7 +39,9 @@ to send links.
 3. Review the current tab URL and choose **Connections**
    (`Auto`, `1`, `2`, `4`, `8`, `16`, `32`, `64`).
 4. Click **Download with HyperDL**.
-5. If Chrome asks whether to open HyperDL, enable **Always allow** and confirm.
+5. If native messaging is configured, the popup reports that the link was sent
+   without an external-protocol prompt. Otherwise Chrome asks whether to open
+   HyperDL; enable **Always allow** and confirm.
 6. Confirm the download in HyperDL if the app asks for confirmation.
 
 The popup warns when the current URL does not look like a direct file link.
@@ -96,12 +100,24 @@ The app honors the parameters as follows:
   "confirm downloads opened by the browser extension" setting — when that
   setting is on, the dialog is shown regardless.
 
+## Native messaging
+
+1. Open the extension options page and copy the **Extension ID**.
+2. In HyperDL Settings, enable **Native messaging**, paste the ID, and save.
+   HyperDL writes a native-host manifest and registers it for Chrome and Edge.
+3. Reload the extension. The popup and link context menu try native messaging
+   first; if it is unavailable, they fall back to `hyperdl://`.
+
+The app still enforces its own external-download confirmation setting. Native
+`confirm=0` does not bypass that setting.
+
 ## Permissions
 
 | Permission | Why it is needed |
 | --- | --- |
 | `contextMenus` | Adds the "Download with HyperDL" link context menu |
 | `activeTab` | Reads the current tab URL after the user opens the popup |
+| `nativeMessaging` | Sends the link to the local HyperDL native host when registered |
 | `storage` | Stores the two settings in `chrome.storage.sync` |
 
 The extension does not request host permissions, does not declare content
@@ -146,9 +162,10 @@ extract it and use **Load unpacked**.
 
 ### Chrome shows "Open HyperDL?" every time
 
-Chrome shows an external-protocol confirmation the first time. Select the
-"Always allow" option before confirming to avoid the prompt for later links.
-An extension cannot suppress this browser or operating-system prompt.
+This is the external-protocol fallback. Configure native messaging to avoid the
+prompt. If you keep using the protocol, Chrome shows the external-protocol
+confirmation; choose "Always allow" before confirming. An extension cannot
+suppress the browser/OS prompt itself.
 
 ### The popup says the page cannot be sent
 
@@ -165,7 +182,7 @@ or drag the direct link into HyperDL.
 
 ## Version
 
-Extension version: **1.4.0**
+Extension version: **1.4.1**
 
-This first version uses the custom protocol bridge. Native Messaging may be
-evaluated later for a tighter integration.
+Native messaging is attempted first; the `hyperdl://` protocol remains the
+compatibility fallback.

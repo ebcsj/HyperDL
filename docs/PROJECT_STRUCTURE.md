@@ -9,11 +9,11 @@ work; the source namespaces and application behavior remain unchanged.
 |---|---|
 | `App.xaml`, `App.xaml.cs` | WPF application startup and shared application resources. |
 | `MainWindow.xaml`, `MainWindow.xaml.cs` | Main window layout, UI events, download-list coordination, and user feedback. |
-| `Core/Downloading/` | Download engine, manager, job model, sessions, segments, scheduler, retry and bandwidth limiting, progress, range layout, metadata, file hashing, and filename handling. |
+| `Core/Downloading/` | Download engine, manager, job model, sessions, segments, scheduler, retry and bandwidth limiting, progress, range layout, metadata, file hashing, filename handling, and destination-path reservation. |
 | `Core/Networking/` | HTTP metadata probe, HTTP/HTTPS URL validation, shared connection limiter, and update version comparison. |
 | `Core/Storage/` | SQLite download history/recovery and user settings persistence. |
 | `Localization/` | Runtime localization manager, XAML markup extension, and the English/Traditional Chinese string tables. |
-| `Platform/` | `hyperdl://` protocol + native-messaging host registration, IPC protocol, CLI console output, update check/download. |
+| `Platform/` | `hyperdl://` protocol + native-messaging host registration, IPC protocol, CLI console output, update check/download, and the update-consent coordinator. |
 | `Themes/` | Light and dark theme resource dictionaries. |
 | `Assets/` | Application icon (`app.ico`) used by the executable and tray. |
 | `TextPromptWindow.cs` | Code-only modal prompt used for URL editing. |
@@ -45,13 +45,14 @@ the entire `HyperDL.Tests/` tree from its own compile items.
 | `scripts/test-server.ps1` | Loopback HTTP range test server with throttle, delay, rate-limit, and failure flags. |
 | `scripts/benchmark.ps1` | Raw loopback HTTP range throughput benchmark. |
 | `scripts/build-extension.ps1` | Validates and packages the Chrome extension. |
+| `scripts/verify-release.ps1` | Checks csproj, installer, extension manifest, and optional release tag version alignment. |
 | `scripts/README.md` | Usage notes for the test server and benchmark. |
 | `installer/HyperDL.iss` | Per-user installation, shortcuts, and uninstaller configuration. |
 | `installer/Output/` | Generated Setup output; ignored by Git. |
 | `extension/` | Manifest V3 Chrome extension source, README, and privacy policy. |
 | `docs/user-guides/` | User guides and troubleshooting in Traditional Chinese and English. |
 | `ROADMAP.md` | Improvement roadmap: shipped scope per version and candidate backlog (Traditional Chinese). |
-| `RELEASE_NOTES_v1.2.0.md` | Release notes for the current version (bilingual). |
+| `RELEASE_NOTES_v1.4.1.md` | Release notes for the current version (bilingual). |
 | `docs/reference/` | Architecture reference notes, protocol support, security notes, and unsupported-feature boundaries. |
 | `docs/testing/` | Manual installation and uninstall checklist. |
 | `docs/images/` | Screenshot guidance and future application screenshots. |

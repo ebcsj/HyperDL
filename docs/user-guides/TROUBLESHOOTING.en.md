@@ -28,9 +28,10 @@
 ## Pause or resume is unavailable
 
 Pause/Resume is supported only for segmented downloads with confirmed range
-support and a known file size. The single-connection fallback cannot resume.
-If the server rejects Range, the length is unknown, or probing is inconclusive,
-allow the download to finish or cancel and start it again.
+support and a known file size. The single-connection fallback has no resumable
+offsets and its Pause command is disabled. If the server rejects Range, the
+length is unknown, or probing is inconclusive, allow the download to finish or
+cancel and start it again.
 
 Before resuming, HyperDL probes the source and compares available file size,
 ETag, Last-Modified, and range information. If the source changed or cannot be
@@ -75,6 +76,17 @@ was mistyped. Re-download the file and compare again; do not open or trust a
 mismatched file. HyperDL keeps the `.part`-free completed file on disk until
 you delete it.
 
+## Automatic update cannot find v1.4.1
+
+v1.4.0's version parser rejected the `+<commit>` metadata that the .NET SDK
+writes into the application version, so its updater never saw newer releases.
+Install `HyperDL_1.4.1_Setup.exe` manually once. From v1.4.1 onward, use
+**Check for updates now** in Settings if you do not want to wait for startup.
+
+If you decline an update, its installer is deleted and the release tag is
+remembered. Closing HyperDL cannot install it later. Use the manual check to
+review it again.
+
 ## A scheduled download has not started
 
 Scheduled jobs wait in the queue until their start time. Right-click the job
@@ -86,8 +98,9 @@ downloading yet.
 
 1. In the extension's options page, copy the **Extension ID**.
 2. In HyperDL Settings, enable **Native messaging** and paste the ID, then
-   save. This registers the host under
-   `HKCU\Software\Google\Chrome\NativeMessagingHosts\com.ebcsj.hyperdl`.
+   save. This registers the host under the Chrome and Edge
+   `NativeMessagingHosts\com.ebcsj.hyperdl` keys and writes a manifest under
+   `%LOCALAPPDATA%\HyperDL`.
 3. Reload the extension on `chrome://extensions`. If handoff still falls back
    to the `hyperdl://` protocol prompt, the host registration is missing or
    the ID does not match; the protocol fallback always works.

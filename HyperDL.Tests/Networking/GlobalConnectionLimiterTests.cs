@@ -38,6 +38,36 @@ public class GlobalConnectionLimiterTests
         Assert.Equal(1, limiter.ActiveCount);
     }
 
+    [Fact]
+    public async Task AcquireAsync_ManyWaiters_CompleteWithoutLosingCapacity()
+    {
+        var limiter = new GlobalConnectionLimiter(4);
+        var active = 0;
+        var maximum = 0;
+
+        var tasks = Enumerable.Range(0, 100)
+            .Select(async _ =>
+            {
+                using var lease = await limiter.AcquireAsync();
+                var current = Interlocked.Increment(ref active);
+                if (current > maximum)
+                {
+                    maximum = current;
+                }
+
+                await Task.Delay(1);
+                Interlocked.Decrement(ref active);
+            })
+            .ToArray();
+
+        await Task.WhenAll(tasks).WaitAsync(TimeSpan.FromSeconds(10));
+
+        Assert.InRange(maximum, 1, 4);
+        Assert.Equal(0, limiter.ActiveCount);
+        using var finalLease = await limiter.AcquireAsync();
+        Assert.Equal(1, limiter.ActiveCount);
+    }
+
     [Theory]
     [InlineData(0)]
     [InlineData(65)]

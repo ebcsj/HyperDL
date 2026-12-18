@@ -39,6 +39,7 @@ public class SettingsStoreTests : IDisposable
             NativeMessagingEnabled = true,
             ExtensionId = "abcdefghijklmnopabcdefghijklmnop",
             AutoUpdateDownload = false,
+            SkippedUpdateTag = "v1.4.1",
             Language = AppLanguage.TraditionalChinese
         };
 
@@ -55,7 +56,21 @@ public class SettingsStoreTests : IDisposable
         Assert.True(loaded.NativeMessagingEnabled);
         Assert.Equal(settings.ExtensionId, loaded.ExtensionId);
         Assert.False(loaded.AutoUpdateDownload);
+        Assert.Equal("v1.4.1", loaded.SkippedUpdateTag);
         Assert.Equal(AppLanguage.TraditionalChinese, loaded.Language);
+    }
+
+    [Fact]
+    public void Validate_RejectsMalformedNativeMessagingExtensionId()
+    {
+        var settings = new HyperDLSettings
+        {
+            DownloadDirectory = _directory,
+            NativeMessagingEnabled = true,
+            ExtensionId = "not-a-chrome-id"
+        };
+
+        Assert.Throws<InvalidDataException>(() => UserSettingsStore.Validate(settings));
     }
 
     [Fact]
@@ -67,6 +82,27 @@ public class SettingsStoreTests : IDisposable
 
         Assert.True(File.Exists(path));
         Assert.False(File.Exists(path + ".tmp"));
+    }
+
+    [Fact]
+    public void ToEngineOptions_CarriesEveryDownloadSetting()
+    {
+        var settings = new HyperDLSettings
+        {
+            BufferMode = BufferMode.Fast,
+            DynamicSegmentation = false,
+            MaxConnectionsPerHost = 7,
+            SpeedLimitKBps = 321,
+            Http2Enabled = true
+        };
+
+        var options = settings.ToEngineOptions();
+
+        Assert.Equal(BufferMode.Fast, options.BufferMode);
+        Assert.False(options.DynamicSegmentation);
+        Assert.Equal(7, options.MaximumConnectionsPerHost);
+        Assert.Equal(321, options.SpeedLimitKBps);
+        Assert.True(options.UseHttp2);
     }
 
     [Fact]

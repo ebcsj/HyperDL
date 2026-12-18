@@ -1,8 +1,11 @@
+using System.Globalization;
+
 namespace HyperDL.Core;
 
 /// <summary>
-/// Pure version-comparison logic for the startup update check. Accepts tags in
-/// the release style (v1.3.0, v1.3.0-beta.1); anything unparseable is ignored.
+/// Pure version-comparison logic for the update check. Accepts release tags
+/// such as v1.3.0 and v1.3.0-beta.1, and tolerates the build metadata that the
+/// .NET SDK appends to AssemblyInformationalVersion (for example 1.4.0+commit).
 /// </summary>
 public static class UpdateCheck
 {
@@ -15,23 +18,32 @@ public static class UpdateCheck
             return false;
         }
 
-        var numeric = Compare(current.Value.Numeric, latest.Value.Numeric);
+        var numeric = CompareNumeric(current.Value.Numeric, latest.Value.Numeric);
         if (numeric != 0)
         {
             return numeric < 0;
         }
 
-        // Same numbers: the plain (stable) release is newer than a prerelease,
-        // and two prereleases compare by their identifier text.
-        if (current.Value.IsPrerelease && latest.Value.IsPrerelease)
+        // Same numeric version: a stable release is newer than a prerelease.
+        if (current.Value.PreRelease.Length == 0 && latest.Value.PreRelease.Length == 0)
         {
-            return string.CompareOrdinal(latest.Value.Prerelease, current.Value.Prerelease) > 0;
+            return false;
         }
 
-        return current.Value.IsPrerelease && !latest.Value.IsPrerelease;
+        if (current.Value.PreRelease.Length == 0)
+        {
+            return false;
+        }
+
+        if (latest.Value.PreRelease.Length == 0)
+        {
+            return true;
+        }
+
+        return ComparePreRelease(current.Value.PreRelease, latest.Value.PreRelease) < 0;
     }
 
-    private static int Compare(int[] left, int[] right)
+    private static int CompareNumeric(int[] left, int[] right)
     {
         for (var index = 0; index < Math.Max(left.Length, right.Length); index++)
         {
@@ -46,7 +58,58 @@ public static class UpdateCheck
         return 0;
     }
 
-    private static (int[] Numeric, bool IsPrerelease, string Prerelease)? Parse(string? value)
+    private static int ComparePreRelease(string[] left, string[] right)
+    {
+        var length = Math.Max(left.Length, right.Length);
+        for (var index = 0; index < length; index++)
+        {
+            if (index >= left.Length)
+            {
+                return -1;
+            }
+
+            if (index >= right.Length)
+            {
+                return 1;
+            }
+
+            var leftPart = left[index];
+            var rightPart = right[index];
+            var leftIsNumeric = IsNumeric(leftPart);
+            var rightIsNumeric = IsNumeric(rightPart);
+
+            if (leftIsNumeric && rightIsNumeric)
+            {
+                var leftNumber = long.Parse(leftPart, CultureInfo.InvariantCulture);
+                var rightNumber = long.Parse(rightPart, CultureInfo.InvariantCulture);
+                if (leftNumber != rightNumber)
+                {
+                    return leftNumber.CompareTo(rightNumber);
+                }
+
+                continue;
+            }
+
+            if (leftIsNumeric != rightIsNumeric)
+            {
+                // Numeric identifiers have lower precedence than alphanumeric.
+                return leftIsNumeric ? -1 : 1;
+            }
+
+            var textComparison = string.CompareOrdinal(leftPart, rightPart);
+            if (textComparison != 0)
+            {
+                return textComparison;
+            }
+        }
+
+        return 0;
+    }
+
+    private static bool IsNumeric(string value) =>
+        value.Length > 0 && value.All(character => character is >= '0' and <= '9');
+
+    private static (int[] Numeric, string[] PreRelease)? Parse(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
@@ -54,11 +117,26 @@ public static class UpdateCheck
         }
 
         var trimmed = value.Trim().TrimStart('v', 'V');
+
+        // The .NET SDK appends "+<commit>" to AssemblyInformationalVersion.
+        // Build metadata does not affect semantic-version precedence.
+        var metadataIndex = trimmed.IndexOf('+');
+        if (metadataIndex >= 0)
+        {
+            trimmed = trimmed[..metadataIndex];
+        }
+
         var dash = trimmed.IndexOf('-');
-        var isPrerelease = dash >= 0;
-        var numericText = isPrerelease ? trimmed[..dash] : trimmed;
+        if (dash == trimmed.Length - 1)
+        {
+            return null;
+        }
+
+        var numericText = dash >= 0 ? trimmed[..dash] : trimmed;
+        var preReleaseText = dash >= 0 ? trimmed[(dash + 1)..] : string.Empty;
+
         var parts = numericText.Split('.');
-        if (parts.Length is < 2 or > 4)
+        if (parts.Length is < 1 or > 4)
         {
             return null;
         }
@@ -66,7 +144,11 @@ public static class UpdateCheck
         var numbers = new int[parts.Length];
         for (var index = 0; index < parts.Length; index++)
         {
-            if (!int.TryParse(parts[index], out var number) || number < 0)
+            if (!int.TryParse(
+                    parts[index],
+                    NumberStyles.None,
+                    CultureInfo.InvariantCulture,
+                    out var number))
             {
                 return null;
             }
@@ -74,6 +156,20 @@ public static class UpdateCheck
             numbers[index] = number;
         }
 
-        return (numbers, isPrerelease, isPrerelease ? trimmed[(dash + 1)..] : string.Empty);
+        if (preReleaseText.Length > 0)
+        {
+            var identifiers = preReleaseText.Split('.');
+            if (identifiers.Any(identifier =>
+                    identifier.Length == 0 ||
+                    identifier.Any(character =>
+                        !(character is >= '0' and <= '9' or >= 'A' and <= 'Z' or >= 'a' and <= 'z' or '-'))))
+            {
+                return null;
+            }
+
+            return (numbers, identifiers);
+        }
+
+        return (numbers, Array.Empty<string>());
     }
 }

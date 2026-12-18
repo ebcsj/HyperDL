@@ -75,7 +75,20 @@ public sealed class DownloadSession
     internal BufferMode? BufferModeOverride { get; set; }
     internal bool? DynamicSegmentationOverride { get; set; }
     internal int ResolvedBufferSize { get; set; } = DownloadEngine.BalancedBufferSize;
+    internal DownloadPathAllocator? PathAllocator { get; set; }
+    internal bool PathReserved { get; set; }
     public string? RecoveryError { get; internal set; }
+
+    internal void ReleasePathReservation()
+    {
+        if (!PathReserved)
+        {
+            return;
+        }
+
+        PathReserved = false;
+        PathAllocator?.Release(FinalPath);
+    }
 
     public bool PauseRequested
     {

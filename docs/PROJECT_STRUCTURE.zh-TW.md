@@ -8,11 +8,11 @@
 |---|---|
 | `App.xaml`、`App.xaml.cs` | WPF 應用程式啟動及共用資源。 |
 | `MainWindow.xaml`、`MainWindow.xaml.cs` | 主視窗介面、UI 事件、下載清單協調及使用者訊息。 |
-| `Core/Downloading/` | 下載引擎、佇列管理、工作模型、工作階段、分段、排程器、重試與頻寬限制、進度、範圍配置、metadata、檔案雜湊及檔名處理。 |
+| `Core/Downloading/` | 下載引擎、佇列管理、工作模型、工作階段、分段、排程器、重試與頻寬限制、進度、範圍配置、metadata、檔案雜湊、檔名處理及目的地路徑保留。 |
 | `Core/Networking/` | HTTP 探測、HTTP/HTTPS 網址驗證、共用連線限制器及更新版本比較。 |
 | `Core/Storage/` | SQLite 下載歷史／恢復資料及使用者設定保存。 |
 | `Localization/` | 執行時本地化管理、XAML markup 擴充及英文／繁體中文字串表。 |
-| `Platform/` | `hyperdl://` 協定＋原生訊息主機註冊、IPC 協定、CLI 主控台輸出、更新檢查／下載。 |
+| `Platform/` | `hyperdl://` 協定＋原生訊息主機註冊、IPC 協定、CLI 主控台輸出、更新檢查／下載及更新同意協調器。 |
 | `Themes/` | 淺色與深色主題資源字典。 |
 | `Assets/` | 應用程式圖示（`app.ico`），用於執行檔與系統匣。 |
 | `TextPromptWindow.cs` | 以程式碼建構的網址編輯對話框。 |
@@ -43,13 +43,14 @@ namespace 遷移。
 | `scripts/test-server.ps1` | Loopback HTTP range 測試伺服器，支援限速、延遲、429 與斷線等情境。 |
 | `scripts/benchmark.ps1` | Loopback HTTP range 吞吐量基準測試。 |
 | `scripts/build-extension.ps1` | 驗證並封裝 Chrome 擴充功能。 |
+| `scripts/verify-release.ps1` | 檢查 csproj、installer、extension manifest 與 release tag 版本一致。 |
 | `scripts/README.md` | 測試伺服器與基準測試的使用說明。 |
 | `installer/HyperDL.iss` | Per-user 安裝、捷徑及卸載程式設定。 |
 | `installer/Output/` | 產生的 Setup 輸出；Git 會忽略此目錄。 |
 | `extension/` | Manifest V3 Chrome 擴充功能原始碼、README 與隱私權政策。 |
 | `docs/user-guides/` | 繁體中文及英文使用指南與疑難排解文件。 |
 | `ROADMAP.md` | 改進路線圖：各版本已完成範圍與候選待辦（繁體中文）。 |
-| `RELEASE_NOTES_v1.2.0.md` | 目前版本的 Release Notes（雙語）。 |
+| `RELEASE_NOTES_v1.4.1.md` | 目前版本的 Release Notes（雙語）。 |
 | `docs/reference/` | 架構、協定、安全及未支援功能說明。 |
 | `docs/testing/` | 安裝及解除安裝人工測試清單。 |
 | `docs/images/` | 截圖指引及日後的應用程式截圖。 |

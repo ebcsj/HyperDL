@@ -9,7 +9,7 @@ using Microsoft.Win32.SafeHandles;
 
 namespace HyperDL.Core;
 
-public sealed class DownloadEngine
+public sealed class DownloadEngine : IDisposable
 {
     public const int MaximumSegmentCount = 64;
     public const long MinimumSegmentSize = 4L * 1024 * 1024;
@@ -27,6 +27,8 @@ public sealed class DownloadEngine
     private readonly GlobalConnectionLimiter _connectionLimiter;
     private readonly RetryPolicy _retryPolicy;
     private readonly BandwidthLimiter _bandwidthLimiter;
+    private readonly DownloadPathAllocator _pathAllocator;
+    private readonly bool _ownsClient;
 
     /// <summary>
     /// Informational per-connection buffer size for the configured mode.
@@ -45,7 +47,9 @@ public sealed class DownloadEngine
         HttpClient? client = null,
         string? downloadDirectory = null,
         bool lowRamMode = false,
-        GlobalConnectionLimiter? connectionLimiter = null)
+        GlobalConnectionLimiter? connectionLimiter = null,
+        DownloadPathAllocator? pathAllocator = null,
+        BandwidthLimiter? bandwidthLimiter = null)
         : this(
             client,
             downloadDirectory,
@@ -54,7 +58,9 @@ public sealed class DownloadEngine
                 BufferMode = lowRamMode ? BufferMode.LowRam : BufferMode.Balanced,
                 DynamicSegmentation = false
             },
-            connectionLimiter)
+            connectionLimiter,
+            pathAllocator,
+            bandwidthLimiter)
     {
     }
 
@@ -62,10 +68,13 @@ public sealed class DownloadEngine
         HttpClient? client,
         string? downloadDirectory,
         DownloadEngineOptions options,
-        GlobalConnectionLimiter? connectionLimiter = null)
+        GlobalConnectionLimiter? connectionLimiter = null,
+        DownloadPathAllocator? pathAllocator = null,
+        BandwidthLimiter? bandwidthLimiter = null)
     {
         ArgumentNullException.ThrowIfNull(options);
         _options = options.Validate();
+        _ownsClient = client is null;
         _client = client ?? CreateHttpClient(_options);
         _downloadDirectory = downloadDirectory ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -75,7 +84,16 @@ public sealed class DownloadEngine
             _options.MaximumRetryAttempts,
             _options.RetryBaseDelay,
             _options.RetryMaximumDelay);
-        _bandwidthLimiter = new BandwidthLimiter(_options.SpeedLimitKBps);
+        _bandwidthLimiter = bandwidthLimiter ?? new BandwidthLimiter(_options.SpeedLimitKBps);
+        _pathAllocator = pathAllocator ?? new DownloadPathAllocator();
+    }
+
+    public void Dispose()
+    {
+        if (_ownsClient)
+        {
+            _client.Dispose();
+        }
     }
 
     public static int GetSegmentCount(DownloadMetadata metadata, int requestedConnectionCount = 0)
@@ -157,8 +175,19 @@ public sealed class DownloadEngine
         var segments = ranges
             .Select((range, index) => new DownloadSegment(index + 1, range))
             .ToArray();
-        var finalPath = GetAvailableFilePath(_downloadDirectory, fileName);
-        return new DownloadSession(metadata, fileName, finalPath, connectionCount, segments, id);
+        var finalPath = _pathAllocator.Reserve(_downloadDirectory, fileName);
+        var session = new DownloadSession(
+            metadata,
+            fileName,
+            finalPath,
+            connectionCount,
+            segments,
+            id)
+        {
+            PathAllocator = _pathAllocator,
+            PathReserved = true
+        };
+        return session;
     }
 
     public Task<string> DownloadAsync(
@@ -241,43 +270,50 @@ public sealed class DownloadEngine
             string.IsNullOrWhiteSpace(suggestedFileName)
                 ? FileNameSanitizer.GetFileNameFromUri(uri)
                 : suggestedFileName);
-        var outputPath = GetAvailableFilePath(_downloadDirectory, fileName);
+        var outputPath = _pathAllocator.Reserve(_downloadDirectory, fileName);
         var partPath = outputPath + ".part";
         var mode = bufferMode ?? _options.BufferMode;
         var bufferSize = mode.ResolveBufferSize(1);
 
-        for (var attempt = 1; ; attempt++)
+        try
         {
-            try
+            for (var attempt = 1; ; attempt++)
             {
-                return await DownloadSingleOnceAsync(
-                    uri,
-                    fileName,
-                    partPath,
-                    outputPath,
-                    bufferSize,
-                    progress,
-                    cancellationToken).ConfigureAwait(false);
+                try
+                {
+                    return await DownloadSingleOnceAsync(
+                        uri,
+                        fileName,
+                        partPath,
+                        outputPath,
+                        bufferSize,
+                        progress,
+                        cancellationToken).ConfigureAwait(false);
+                }
+                catch (OperationCanceledException)
+                {
+                    throw;
+                }
+                catch (Exception exception) when (
+                    _retryPolicy.IsTransientFailure(exception) &&
+                    attempt < _retryPolicy.MaximumAttempts &&
+                    !cancellationToken.IsCancellationRequested)
+                {
+                    var transient = exception as TransientDownloadException;
+                    var delay = _retryPolicy.GetDelay(attempt, transient);
+                    progress?.Report(new DownloadProgress(
+                        fileName,
+                        File.Exists(partPath) ? new FileInfo(partPath).Length : 0,
+                        null,
+                        0,
+                        0));
+                    await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
+                }
             }
-            catch (OperationCanceledException)
-            {
-                throw;
-            }
-            catch (Exception exception) when (
-                _retryPolicy.IsTransientFailure(exception) &&
-                attempt < _retryPolicy.MaximumAttempts &&
-                !cancellationToken.IsCancellationRequested)
-            {
-                var transient = exception as TransientDownloadException;
-                var delay = _retryPolicy.GetDelay(attempt, transient);
-                progress?.Report(new DownloadProgress(
-                    fileName,
-                    File.Exists(partPath) ? new FileInfo(partPath).Length : 0,
-                    null,
-                    0,
-                    0));
-                await Task.Delay(delay, cancellationToken).ConfigureAwait(false);
-            }
+        }
+        finally
+        {
+            _pathAllocator.Release(outputPath);
         }
     }
 
@@ -367,7 +403,18 @@ public sealed class DownloadEngine
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        File.Move(partPath, outputPath, overwrite: false);
+        try
+        {
+            File.Move(partPath, outputPath, overwrite: false);
+        }
+        catch (Exception exception) when (
+            exception is IOException or UnauthorizedAccessException)
+        {
+            throw new LocalFileOperationException(
+                $"Could not move the completed download to '{outputPath}'.",
+                exception);
+        }
+
         ReportProgress(force: true, isComplete: true);
         return outputPath;
 
@@ -531,7 +578,19 @@ public sealed class DownloadEngine
             partStream.Flush(flushToDisk: true);
             await partStream.DisposeAsync().ConfigureAwait(false);
             partStream = null;
-            File.Move(partPath, session.FinalPath, overwrite: false);
+            try
+            {
+                File.Move(partPath, session.FinalPath, overwrite: false);
+            }
+            catch (Exception exception) when (
+                exception is IOException or UnauthorizedAccessException)
+            {
+                throw new LocalFileOperationException(
+                    $"Could not move the completed download to '{session.FinalPath}'.",
+                    exception);
+            }
+
+            session.ReleasePathReservation();
             session.Status = DownloadSessionStatus.Completed;
             reporter.Report(force: true);
             return session.FinalPath;
@@ -970,6 +1029,12 @@ public sealed class DownloadEngine
             throw new TransientDownloadException(
                 "The connection stalled while waiting for data.");
         }
+        catch (IOException exception)
+        {
+            throw new TransientDownloadException(
+                "The network stream was interrupted.",
+                innerException: exception);
+        }
     }
 
     private static void TryFlush(FileStream? stream)
@@ -1008,26 +1073,6 @@ public sealed class DownloadEngine
         };
     }
 
-    private static string GetAvailableFilePath(string folder, string fileName)
-    {
-        var candidate = Path.Combine(folder, fileName);
-        if (!File.Exists(candidate) && !File.Exists(candidate + ".part"))
-        {
-            return candidate;
-        }
-
-        var name = Path.GetFileNameWithoutExtension(fileName);
-        var extension = Path.GetExtension(fileName);
-
-        for (var suffix = 1; ; suffix++)
-        {
-            candidate = Path.Combine(folder, $"{name} ({suffix}){extension}");
-            if (!File.Exists(candidate) && !File.Exists(candidate + ".part"))
-            {
-                return candidate;
-            }
-        }
-    }
 }
 
 public sealed record DownloadProgress(

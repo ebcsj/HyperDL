@@ -456,7 +456,7 @@
                                                 ElementStyle="{StaticResource CellText}" />
                             <DataGridTextColumn x:Name="ConnectionsColumn"
                                                 Header="{loc:Loc ColumnConnections}"
-                                                Binding="{Binding ConnectionCount}"
+                                                Binding="{Binding ActiveConnections}"
                                                 Width="86"
                                                 ElementStyle="{StaticResource CellText}" />
                             <DataGridTextColumn x:Name="BufferColumn"
@@ -550,7 +550,7 @@
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12">
                                 <Run Text="{loc:Loc ConnectionsDetailLabel}" FontWeight="SemiBold" />
                                 <Run Text=": " />
-                                <Run Text="{Binding ConnectionCount}" />
+                                <Run Text="{Binding ActiveConnections}" />
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
                                 <Run Text="{loc:Loc SegmentsLabel}" FontWeight="SemiBold" />
@@ -792,6 +792,11 @@
                             <CheckBox x:Name="AutoUpdateCheckBox"
                                       Content="{loc:Loc AutoUpdateLabel}"
                                       Margin="0,0,0,8" />
+                            <WrapPanel Margin="24,0,0,10">
+                                <Button Content="{loc:Loc CheckForUpdatesNowButton}"
+                                        Style="{StaticResource ToolButton}"
+                                        Click="CheckForUpdatesButton_Click" />
+                            </WrapPanel>
                             <CheckBox x:Name="Http2CheckBox"
                                       Content="{loc:Loc Http2Label}"
                                       Margin="0,0,0,8" />

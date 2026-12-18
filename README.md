@@ -41,7 +41,11 @@ trademarks, or official assets.
 
 ## Project Status
 
-> The latest HyperDL release has been uploaded. Download it or run the new Setup to update an existing installation.
+> **v1.4.1 is a correctness update.** The v1.4.0 updater could not see newer
+> releases because the .NET SDK appends `+<commit>` to the application version.
+> Users on v1.4.0 must install v1.4.1 manually once. This release also fixes the
+> case where declining an update could still launch the installer on exit, and
+> fixes a single-connection download reappearing after restart.
 
 - ✅ Complete: Dynamic segmentation (cooperative split) for eligible range-supported files ≥ 64 MiB (default on, configurable).
 - ✅ Complete: Buffer modes (`Auto`, `Low RAM`/`LowRam`, `Balanced`, `Fast`), global 64 MiB budget, per-download overrides.
@@ -50,10 +54,11 @@ trademarks, or official assets.
 - ✅ Complete: Per-engine bandwidth limiter, per-host/global connection limits, concurrency gate.
 - ✅ Complete: Pending queue persistence, auto-resume on startup, graceful shutdown checkpointing.
 - ✅ Complete: Bilingual UI (English / 繁體中文) with runtime language switching, resource-based localization.
-- ✅ Complete: Chrome extension bridge via `hyperdl://` protocol (HKCU registration), CLI/single-instance IPC.
+- ✅ Complete: Chrome/Edge extension bridge via native messaging, with `hyperdl://` protocol fallback, CLI/single-instance IPC.
 - ✅ Complete: Multi-select, context menu, search/filter, clear completed, edit URL, delete files, open logs.
 - ✅ Complete: System tray (minimize-to-tray), download notifications, opt-in clipboard monitoring, and an optional shutdown prompt when the queue finishes.
 - ✅ Complete: SHA-256 hashing with verify/copy actions, per-segment progress bars, scheduled downloads, optional HTTP/2, and a startup update check.
+- ✅ Complete: Opt-out automatic update download, SHA-256 verification, explicit install confirmation, and an update-consent flow that never installs after "No".
 
 Statuses describe the current code and tests, not a promise to deliver planned features.
 
@@ -72,7 +77,7 @@ Statuses describe the current code and tests, not a promise to deliver planned f
 - Buffer modes (`Auto`, `Low RAM`, `Balanced`, `Fast`) and a global active-connection limit.
 - Filename sanitization, Windows reserved-name handling, and a safe fallback name.
 - System tray with minimize-to-tray, download notifications, opt-in clipboard URL monitoring, and an optional shutdown prompt when the queue finishes.
-- SHA-256 hashing of finished downloads with verify and copy actions; optional HTTP/2 negotiation (off by default); scheduled start times; per-segment progress bars; startup update check.
+- SHA-256 hashing of finished downloads with verify and copy actions; optional HTTP/2 negotiation (off by default); scheduled start times; per-segment progress bars; startup update check; verified automatic update download with explicit install consent.
 - xUnit tests, win-x64 self-contained publishing, and an Inno Setup 6 installer.
 
 ## Development Status
@@ -91,10 +96,10 @@ Statuses describe the current code and tests, not a promise to deliver planned f
 | Installer | ✅ Complete | Inno Setup definition and build script; Inno Setup 6 is required to compile. |
 | FTP / FTPS | ❌ Not supported | No FTP/FTPS client is implemented. |
 | BitTorrent | ❌ Not supported | Torrent and magnet downloads are unsupported. |
-| Automatic updates | ❌ Not supported | No update feed, signature verification, or update installation flow exists. |
+| Automatic updates | ✅ Complete | Downloads the latest GitHub release, verifies SHA-256, and installs only after explicit confirmation; a declined update is deleted and never launched later. |
 | Dynamic segmentation | ✅ Complete | Cooperative split for eligible files ≥ 64 MiB (configurable). |
 | Buffer modes | ✅ Complete | `Auto` / `LowRam` / `Balanced` / `Fast` with 64 MiB global budget. |
-| Browser integration | ✅ Complete | `hyperdl://` protocol + Chrome extension bridge. |
+| Browser integration | ✅ Complete | Chrome/Edge native messaging + `hyperdl://` protocol fallback. |
 | Localization | ✅ Complete | English and 繁體中文 (runtime switchable). |
 | System tray & notifications | ✅ Complete | Minimize to tray, balloon notifications, opt-in clipboard monitoring, optional shutdown prompt. |
 | SHA-256 & scheduling | ✅ Complete | Post-download hashing with verify/copy, scheduled start times, optional HTTP/2, update check. |
@@ -161,15 +166,16 @@ again after an unexpected termination.
 ## Download
 
 Download the latest release from the project's GitHub Releases page. The
-recommended file for most users is `HyperDL_Setup.exe`. To update an existing
-installation, download and run the latest Setup.
+recommended file for most users is the versioned Setup
+(`HyperDL_1.4.1_Setup.exe`). To update an existing installation, download and
+run the latest Setup.
 
-1. Download `HyperDL_Setup.exe` from the project's GitHub Releases page.
-2. Optionally download `HyperDL_<version>_win-x64_portable.zip` from the same release for a portable, no-install copy.
+1. Download `HyperDL_1.4.1_Setup.exe` from the project's GitHub Releases page.
+2. Optionally download `HyperDL_1.4.1_win-x64_portable.zip` from the same release for a portable, no-install copy.
 3. Each release ships a `SHA256SUMS.txt` file. Calculate the local file hash in PowerShell and compare it to that trusted checksum:
 
    ```powershell
-   Get-FileHash .\HyperDL_Setup.exe -Algorithm SHA256
+   Get-FileHash .\HyperDL_1.4.1_Setup.exe -Algorithm SHA256
    ```
 
 4. Do not download the installer from an unknown third-party site. If no release checksum is provided, a locally calculated hash is not an independent verification source.
@@ -182,7 +188,7 @@ deciding whether to run the file; do not bypass warnings blindly.
 
 ### Using the installer
 
-1. Download `HyperDL_Setup.exe` from the official release.
+1. Download `HyperDL_1.4.1_Setup.exe` from the official release.
 2. Double-click the installer.
 3. Review the setup information and choose an install folder. The default is `%LOCALAPPDATA%\Programs\HyperDL`.
 4. Choose whether to create a desktop shortcut.
@@ -418,20 +424,24 @@ code-signed; verify release files and checksums before distribution.
 
 ## Testing
 
-The most recent recorded run (2026-11-01) completed with
-**154 passed and 0 failed**. The Release build completed with **0 errors and
+The most recent recorded run (2026-11-11) completed with
+**237 passed and 0 failed**. The Release build completed with **0 errors and
 0 warnings**. These results are from this run and do not guarantee results
 for other branches or future changes.
 
 Automated coverage includes URL scheme validation, filename sanitization,
 HTTP Range probing, Partial Content / `Content-Range`, segment boundaries,
 connection planning, worker errors and cancellation, Pause/Resume offsets,
-SQLite transactions, recovery state, the global connection limiter, the
-segment scheduler (split correctness, minimum tail, caps, coverage
-validation), the bandwidth limiter (aggregate rate), the disk space guard
-(FAT32 limits, reserve math), the download manager (queue, duplicate
-detection, pause/resume offsets, removal, concurrency limits), and
-localization string-table parity.
+SQLite transactions, recovery state, the global connection limiter (including
+100-waiter capacity and cancellation), the segment scheduler (split
+correctness, minimum tail, caps, coverage validation), the bandwidth limiter
+(aggregate rate), the disk space guard (FAT32 limits, reserve math), the
+download manager (queue, duplicate detection, pause/resume offsets, removal,
+concurrency limits, single-connection completion persistence), destination
+path reservation, update-version parsing (including `+<commit>` metadata),
+update consent/install gating, retry classification for local file failures,
+native extension-ID validation, settings-to-engine mapping, and localization
+string-table parity.
 Installation and uninstall checks are listed in
 [docs/testing/INSTALL_UNINSTALL_TEST_CHECKLIST.md](docs/testing/INSTALL_UNINSTALL_TEST_CHECKLIST.md)
 and require manual testing in an isolated Windows environment.
@@ -471,10 +481,12 @@ installation directory. See “Removing all local data” for manual cleanup.
 
 - Windows x64 and direct HTTP/HTTPS file URLs only.
 - Some servers do not support ranges; those downloads use one connection, which cannot be paused and resumed.
+- Completed single-connection downloads are not kept in the persistent history after a restart (their partial/session state is not resumable). This is tracked for the v1.5 history schema.
 - Dynamic splitting applies to eligible range-supported downloads; the single-connection fallback uses one fixed stream.
 - More connections do not guarantee higher speed; servers may throttle, reject requests, or reduce throughput.
 - Source-change detection depends on server-provided file size, ETag, Last-Modified, and similar information.
-- FTP/FTPS, BitTorrent, a full multi-job scheduler, and automatic updates are unsupported.
+- FTP/FTPS, BitTorrent, and a full multi-job scheduler are unsupported.
+- Automatic updates use GitHub release checksums and the platform TLS trust store; the installer is not Authenticode-signed. A compromised GitHub release could therefore replace both the installer and its checksum.
 - Unsigned executables or installers may trigger Windows SmartScreen.
 
 ## Roadmap
@@ -487,6 +499,7 @@ installation directory. See “Removing all local data” for manual cleanup.
 - [x] M5 (v1.2): system tray, download notifications, opt-in clipboard monitoring, shutdown prompt
 - [x] M6 (v1.3): SHA-256 verification, extension parameters, segment bars, update check, HTTP/2 option, scheduling
 - [x] M7 (v1.4): auto-update, CLI commands with JSON responses, native messaging, dark theme, settings import/export, queue drag reorder
+- [x] M7.1 (v1.4.1): update-version and install-consent fixes, single-download persistence fix, path/limiter/settings reliability fixes
 - [ ] M8: MVVM toolkit, connection warm-up, mirrors (see ROADMAP.md)
 
 ## 📜 License

@@ -14,6 +14,7 @@
 - FTP or FTPS. Do not enter credentials into an HTTP URL or expect FTP URLs to
   work.
 - BitTorrent, magnet links, or tracker operations.
-- Update feeds or update package installation.
+- Silent or forced updates; updates are downloaded only from the official
+  GitHub release, checksum-verified, and installed only after confirmation.
 
 DRM or protected-service access controls are not bypassed.

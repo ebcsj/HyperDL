@@ -1,10 +1,13 @@
 namespace HyperDL.Core;
 
+/// <summary>
+/// Process-wide connection cap shared by all download workers. Waiters are
+/// queued without consuming capacity, and lowering or raising the limit takes
+/// effect immediately.
+/// </summary>
 public sealed class GlobalConnectionLimiter
 {
-    private readonly SemaphoreSlim _capacity;
-    private int _limit;
-    private int _active;
+    private readonly ConcurrencyGate _gate;
 
     public GlobalConnectionLimiter(int limit = DownloadEngine.MaximumSegmentCount)
     {
@@ -13,14 +16,13 @@ public sealed class GlobalConnectionLimiter
             throw new ArgumentOutOfRangeException(nameof(limit));
         }
 
-        _limit = limit;
-        _capacity = new SemaphoreSlim(DownloadEngine.MaximumSegmentCount);
+        _gate = new ConcurrencyGate(limit);
     }
 
     public static GlobalConnectionLimiter Shared { get; } = new();
 
-    public int Limit => Volatile.Read(ref _limit);
-    public int ActiveCount => Volatile.Read(ref _active);
+    public int Limit => _gate.Limit;
+    public int ActiveCount => _gate.Active;
 
     public void SetLimit(int limit)
     {
@@ -29,37 +31,10 @@ public sealed class GlobalConnectionLimiter
             throw new ArgumentOutOfRangeException(nameof(limit));
         }
 
-        Volatile.Write(ref _limit, limit);
+        _gate.SetLimit(limit);
     }
 
-    public async ValueTask<IDisposable> AcquireAsync(CancellationToken cancellationToken = default)
-    {
-        while (true)
-        {
-            await _capacity.WaitAsync(cancellationToken).ConfigureAwait(false);
-            if (Interlocked.Increment(ref _active) <= Limit)
-            {
-                return new Lease(this);
-            }
-
-            Interlocked.Decrement(ref _active);
-            _capacity.Release();
-            // The configured limit is reached. Park on the semaphore and wake up
-            // when a lease is released instead of polling on a timer.
-            await _capacity.WaitAsync(cancellationToken).ConfigureAwait(false);
-        }
-    }
-
-    private void Release()
-    {
-        Interlocked.Decrement(ref _active);
-        _capacity.Release();
-    }
-
-    private sealed class Lease(GlobalConnectionLimiter owner) : IDisposable
-    {
-        private GlobalConnectionLimiter? _owner = owner;
-
-        public void Dispose() => Interlocked.Exchange(ref _owner, null)?.Release();
-    }
+    public async ValueTask<IDisposable> AcquireAsync(
+        CancellationToken cancellationToken = default) =>
+        await _gate.AcquireAsync(cancellationToken).ConfigureAwait(false);
 }

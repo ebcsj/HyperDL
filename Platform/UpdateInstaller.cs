@@ -1,6 +1,6 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
-using System.Text;
 using HyperDL.Core;
 
 namespace HyperDL.Platform;
@@ -25,15 +25,47 @@ public static class UpdateInstaller
     {
         foreach (var line in content.Split('\n'))
         {
-            var parts = line.Trim().Split(' ', 2, StringSplitOptions.TrimEntries);
-            if (parts.Length == 2 &&
-                parts[1].Equals(fileName, StringComparison.OrdinalIgnoreCase))
+            var parts = line.Trim().Split(
+                [' ', '\t'],
+                2,
+                StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+            if (parts.Length != 2)
             {
-                return parts[0];
+                continue;
+            }
+
+            var hash = parts[0].Trim();
+            if (hash.Length != 64 || !hash.All(Uri.IsHexDigit))
+            {
+                continue;
+            }
+
+            // sha256sum's binary mode prefixes the file name with "*".
+            var listedName = parts[1].TrimStart('*').Trim();
+            if (listedName.Equals(fileName, StringComparison.OrdinalIgnoreCase))
+            {
+                return hash;
             }
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Returns true when an update asset points at the project's GitHub release
+    /// over HTTPS. The redirect to GitHub's object storage is handled by the
+    /// HTTP client after this initial validation.
+    /// </summary>
+    public static bool IsTrustedAssetUrl(string? url)
+    {
+        if (!Uri.TryCreate(url, UriKind.Absolute, out var uri) ||
+            uri.Scheme != Uri.UriSchemeHttps)
+        {
+            return false;
+        }
+
+        return uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
+               uri.Host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase);
     }
 
     public static async Task<DownloadedUpdate?> DownloadAndVerifyAsync(
@@ -42,21 +74,27 @@ public static class UpdateInstaller
         IProgress<double>? progress,
         CancellationToken cancellationToken = default)
     {
-        if (info.InstallerUrl is null || info.SumsUrl is null)
+        var installerUrl = info.InstallerUrl;
+        var sumsUrl = info.SumsUrl;
+        if (!IsTrustedAssetUrl(installerUrl) || !IsTrustedAssetUrl(sumsUrl))
         {
             return null;
         }
 
         Directory.CreateDirectory(destinationDirectory);
-        var installerName = Uri.UnescapeDataString(
-            new Uri(info.InstallerUrl).Segments[^1]);
+        var installerName = GetSafeAssetName(installerUrl!);
+        if (installerName is null)
+        {
+            return null;
+        }
+
         var installerPath = Path.Combine(destinationDirectory, installerName);
 
-        await DownloadFileAsync(info.InstallerUrl, installerPath, progress, cancellationToken)
+        await DownloadFileAsync(installerUrl!, installerPath, progress, cancellationToken)
             .ConfigureAwait(false);
 
         var sumsPath = Path.Combine(destinationDirectory, "SHA256SUMS.txt");
-        await DownloadFileAsync(info.SumsUrl, sumsPath, null, cancellationToken)
+        await DownloadFileAsync(sumsUrl!, sumsPath, null, cancellationToken)
             .ConfigureAwait(false);
         var expected = ParseSums(await File.ReadAllTextAsync(sumsPath, cancellationToken)
             .ConfigureAwait(false), installerName);
@@ -76,6 +114,20 @@ public static class UpdateInstaller
         }
 
         return new DownloadedUpdate(installerPath, expected, actual, verified);
+    }
+
+    private static string? GetSafeAssetName(string url)
+    {
+        var rawName = Uri.UnescapeDataString(new Uri(url).Segments[^1]);
+        var fileName = Path.GetFileName(rawName);
+        if (string.IsNullOrWhiteSpace(fileName) ||
+            fileName is "." or ".." ||
+            fileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0)
+        {
+            return null;
+        }
+
+        return fileName;
     }
 
     private static async Task DownloadFileAsync(

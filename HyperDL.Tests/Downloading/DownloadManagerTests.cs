@@ -51,6 +51,28 @@ public class DownloadManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task AddUrl_SingleConnectionCompletionDoesNotReappearAfterRestart()
+    {
+        var manager = CreateManager(out var handler);
+        handler.SupportsRanges = false;
+        handler.Files["/small.bin"] = CreatePatternedBytes(64 * 1024);
+
+        Assert.True(manager.AddUrl(new Uri("https://unit.test/small.bin")));
+        var job = manager.Jobs.Single();
+        await job.RunTask!.WaitAsync(TimeSpan.FromSeconds(30));
+
+        Assert.Equal(DownloadSessionStatus.Completed, job.Status);
+        Assert.Empty(await _database.LoadPendingAsync());
+        await manager.DisposeAsync();
+
+        var restarted = CreateManager(out _);
+        await restarted.InitializeAsync(autoResume: false);
+
+        Assert.Empty(restarted.Jobs);
+        await restarted.DisposeAsync();
+    }
+
+    [Fact]
     public async Task AddUrl_RejectsActiveDuplicate()
     {
         await using var manager = CreateManager(out var handler);
@@ -292,6 +314,8 @@ public class DownloadManagerTests : IDisposable
 
         public int MaxActiveStreams { get; private set; }
 
+        public bool SupportsRanges { get; set; } = true;
+
         public Dictionary<string, byte[]> Files => _files;
 
         public IDisposable OpenGate()
@@ -331,6 +355,14 @@ public class DownloadManagerTests : IDisposable
 
             var path = request.RequestUri!.AbsolutePath;
             var bytes = _files[path];
+            if (!SupportsRanges)
+            {
+                return new HttpResponseMessage(HttpStatusCode.OK)
+                {
+                    Content = new ByteArrayContent(bytes)
+                };
+            }
+
             var range = request.Headers.Range?.Ranges.SingleOrDefault();
             var from = range?.From ?? 0;
             var to = range?.To ?? bytes.LongLength - 1;

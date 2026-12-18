@@ -43,9 +43,15 @@ HyperDL 是由 **Kerby Chow** 建立的獨立開源專案。
 - 緩衝區模式（Auto／LowRam／Balanced／Fast）及共用連線限制器。
 - 系統匣（最小化到系統匣）、下載通知、opt-in 剪貼簿監看、佇列完成時的關機確認。
 - SHA-256 雜湊與驗證／複製、排程開始時間、opt-in HTTP/2、分段進度條、啟動更新檢查。
+- 可關閉的自動更新下載、SHA-256 驗證、明確安裝確認；使用者選「不要」後絕不自動安裝。
 - Windows x64 self-contained 發布及 per-user Inno Setup 安裝器。
 
 ## 專案狀態
+
+> **v1.4.1 是正確性更新。** v1.4.0 的更新器因為 .NET SDK 在版本字串附加
+> `+<commit>`，無法偵測新版本；v1.4.0 使用者必須手動安裝 v1.4.1 一次。
+> 此版也修正「選不要更新，關閉程式仍執行安裝檔」及「單連線下載完成後重啟
+> 又重複下載」的問題。
 
 | 功能 | 狀態 | 說明 |
 |---|---|---|
@@ -62,12 +68,12 @@ HyperDL 是由 **Kerby Chow** 建立的獨立開源專案。
 | 雙語介面 | 已實作 | 繁體中文／英文，可在設定切換。 |
 | 系統匣與通知 | 已實作 | 最小化到系統匣、氣泡通知、opt-in 剪貼簿監看、佇列完成關機確認。 |
 | SHA-256 與排程 | 已實作 | 下載後雜湊與驗證／複製、排程開始時間、opt-in HTTP/2、更新檢查。 |
-| 瀏覽器整合 | 已實作 | `hyperdl://` 自訂協定、Chrome 擴充功能橋接、單一實例 IPC。 |
+| 瀏覽器整合 | 已實作 | Chrome/Edge 原生訊息、`hyperdl://` 協定後備、單一實例 IPC。 |
 | 多選／右鍵選單／搜尋 | 已實作 | 多選操作、右鍵選單、搜尋篩選、清除已完成、編輯網址、刪除檔案、開啟記錄。 |
 | FTP/FTPS | 不支援 | 未實作 FTP 用戶端。 |
 | BitTorrent／磁力連結 | 不支援 | 未實作 Torrent 引擎。 |
-| 自動更新 | 不支援 | 沒有更新器或更新來源。 |
-| 公開 GitHub Release | 已上傳 | 請下載新版或執行新版 Setup 更新。 |
+| 自動更新 | 已實作 | 從 GitHub Release 下載更新、驗證 SHA-256，且只在使用者明確確認後安裝；拒絕的更新會刪除，關閉程式時不會執行。 |
+| 公開 GitHub Release | 本次建置 | v1.4.1 已建置；v1.4.0 使用者需手動安裝一次。 |
 
 更多協定及安全說明請參閱[參考文件](docs/reference/README.zh-TW.md)及
 [架構說明](docs/ARCHITECTURE.zh-TW.md)。
@@ -132,7 +138,7 @@ Auto 數值只是目標，不是保證。必須確認伺服器支援 Range、檔
 
 ## 安裝
 
-請從最新的 GitHub Release 下載 `HyperDL_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
+請從最新的 GitHub Release 下載 `HyperDL_1.4.1_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
 即可更新。預設安裝路徑為：
 
 ```text
@@ -257,8 +263,8 @@ dotnet build HyperDL.sln -c Release
 dotnet test HyperDL.sln -c Release --no-build
 ```
 
-最近一次記錄的本機驗證（2026 年 11 月 1 日）結果為 **Build 0 錯誤、0 警告，154 項測試通過**。
-這只是該次執行的結果，不代表其他 commit 或環境也一定有相同結果。
+最近一次記錄的本機驗證（2026 年 11 月 11 日）結果為 **Build 0 錯誤、0 警告，
+237 項測試通過**。這只是該次執行的結果，不代表其他 commit 或環境也一定有相同結果。
 
 ## 路線圖
 
@@ -270,6 +276,7 @@ dotnet test HyperDL.sln -c Release --no-build
 - [x] M5（v1.2）：系統匣、下載通知、opt-in 剪貼簿監看、佇列完成關機確認
 - [x] M6（v1.3）：SHA-256 驗證、擴充功能參數、分段進度條、更新檢查、HTTP/2 開關、排程下載
 - [x] M7（v1.4）：自動更新、CLI 指令（JSON 回覆）、原生訊息、深色主題、設定匯入／匯出、佇列拖曳排序
+- [x] M7.1（v1.4.1）：更新版本與同意流程、單連線持久化、路徑／限制器／設定可靠性修正
 - [ ] M8：MVVM、連線預熱、鏡像下載（詳見 ROADMAP.md）
 
 建立 Windows x64 self-contained 發布目錄：
@@ -317,7 +324,8 @@ CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperD
 封裝 `HyperDL_<版本>_win-x64_portable.zip`，並產生 `SHA256SUMS.txt` 附加到 Release。
 原始碼 Repository 不提交產生的 `bin/`、`obj/` 或 `artifacts/` 目錄。
 
-最新版本已上傳，請下載新版或執行新版 Setup 更新既有安裝。
+請使用版本化 Setup（目前為 `HyperDL_1.4.1_Setup.exe`）更新既有安裝；v1.4.0
+使用者需手動安裝一次。
 
 ## 疑難排解
 
@@ -335,10 +343,12 @@ CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperD
 
 - 僅支援 Windows x64 及直接 HTTP/HTTPS 檔案網址。
 - 不支援 Range 的伺服器會使用單連線；該模式不能暫停或續傳。
+- 已完成的單連線下載在重新啟動後不會保留於持久歷史（其暫存狀態不可續傳）；此項已列入 v1.5 歷史資料庫工作。
 - 動態分段適用於符合條件、支援 Range 的下載；單連線回退使用單一固定串流。
 - 更多連線不保證速度更快；伺服器可能限速、拒絕請求或降低吞吐量。
 - 來源變更偵測能力取決於伺服器提供的檔案大小、ETag、Last-Modified 等資訊。
-- 不支援 FTP/FTPS、BitTorrent、多工作排程器及自動更新。
+- 不支援 FTP/FTPS、BitTorrent 及多工作排程器。
+- 自動更新使用 GitHub Release checksum 與 Windows 憑證信任鏈；安裝程式未做 Authenticode 簽章，若 GitHub Release 遭入侵，安裝檔與 checksum 可能同時被替換。
 - 未簽署的程式或安裝程式可能觸發 Windows SmartScreen。
 
 ## 後續改善方向
