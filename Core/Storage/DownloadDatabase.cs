@@ -14,10 +14,13 @@ public sealed class DownloadDatabase
 
     public DownloadDatabase(string? databasePath = null)
     {
-        _databasePath = databasePath ?? Path.Combine(
+        var path = databasePath ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "HyperDL",
             "hyperdl.db");
+        // Path.GetDirectoryName("hyperdl.db") is empty; normalize first so a
+        // relative database path does not make InitializeAsync throw.
+        _databasePath = Path.GetFullPath(path);
         _connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = _databasePath,
@@ -277,10 +280,30 @@ public sealed class DownloadDatabase
                 .ConfigureAwait(false);
             while (await reader.ReadAsync(cancellationToken).ConfigureAwait(false))
             {
+                // A single corrupted row must not prevent the whole queue from
+                // being recovered after a restart.
+                if (!Guid.TryParse(reader.GetString(0), out var id) ||
+                    !Uri.TryCreate(reader.GetString(1), UriKind.Absolute, out var url) ||
+                    !Uri.TryCreate(reader.GetString(2), UriKind.Absolute, out var finalUrl))
+                {
+                    continue;
+                }
+
+                DateTimeOffset? lastModified = null;
+                if (!reader.IsDBNull(10) &&
+                    DateTimeOffset.TryParse(
+                        reader.GetString(10),
+                        System.Globalization.CultureInfo.InvariantCulture,
+                        System.Globalization.DateTimeStyles.RoundtripKind,
+                        out var parsedLastModified))
+                {
+                    lastModified = parsedLastModified;
+                }
+
                 records.Add(new StoredDownload(
-                    Guid.Parse(reader.GetString(0)),
-                    new Uri(reader.GetString(1), UriKind.Absolute),
-                    new Uri(reader.GetString(2), UriKind.Absolute),
+                    id,
+                    url,
+                    finalUrl,
                     reader.GetString(3),
                     reader.GetString(4),
                     reader.GetString(5),
@@ -290,9 +313,7 @@ public sealed class DownloadDatabase
                         ? status
                         : DownloadSessionStatus.Failed,
                     reader.IsDBNull(9) ? null : reader.GetString(9),
-                    reader.IsDBNull(10)
-                        ? null
-                        : DateTimeOffset.Parse(reader.GetString(10)),
+                    lastModified,
                     reader.GetInt32(11)));
             }
         }
@@ -436,12 +457,16 @@ public sealed class DownloadDatabase
             var bufferMode = Enum.TryParse<BufferMode>(reader.GetString(4), out var parsed)
                 ? parsed
                 : BufferMode.Auto;
-            var startAfter = reader.IsDBNull(5)
-                ? (DateTime?)null
-                : DateTime.Parse(
+            DateTime? startAfter = null;
+            if (!reader.IsDBNull(5) &&
+                DateTime.TryParse(
                     reader.GetString(5),
                     System.Globalization.CultureInfo.InvariantCulture,
-                    System.Globalization.DateTimeStyles.RoundtripKind);
+                    System.Globalization.DateTimeStyles.RoundtripKind,
+                    out var parsedStartAfter))
+            {
+                startAfter = parsedStartAfter;
+            }
             pending.Add(new PendingDownload(
                 id,
                 uri,

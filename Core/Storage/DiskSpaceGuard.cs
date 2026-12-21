@@ -30,6 +30,7 @@ public static class DiskSpaceGuard
 {
     public const long FreeSpaceReserveBytes = 64L * 1024 * 1024;
     public const long Fat32MaximumFileSize = 4L * 1024 * 1024 * 1024 - 1;
+    public const long Fat16MaximumFileSize = 2L * 1024 * 1024 * 1024 - 1;
 
     public static DiskSpaceCheckResult Check(string directory, long requiredBytes)
     {
@@ -89,7 +90,8 @@ public static class DiskSpaceGuard
             throw new ArgumentOutOfRangeException(nameof(availableBytes));
         }
 
-        if (IsFat32(fileSystemFormat) && requiredBytes > Fat32MaximumFileSize)
+        var maximumFileSize = GetMaximumFileSize(fileSystemFormat);
+        if (maximumFileSize is { } limit && requiredBytes > limit)
         {
             return new DiskSpaceCheckResult(
                 DiskSpaceStatus.FileSystemLimit,
@@ -125,9 +127,10 @@ public static class DiskSpaceGuard
                     result.RequiredBytes,
                     result.AvailableBytes);
             case DiskSpaceStatus.FileSystemLimit:
+                var limit = GetMaximumFileSize(result.FileSystemFormat) ?? Fat32MaximumFileSize;
                 throw new FileSystemLimitException(
                     $"The destination volume uses {result.FileSystemFormat ?? "FAT32"}, " +
-                    $"which cannot store files larger than {Fat32MaximumFileSize} bytes.",
+                    $"which cannot store files larger than {limit} bytes.",
                     result.FileSystemFormat ?? "FAT32");
         }
     }
@@ -135,8 +138,28 @@ public static class DiskSpaceGuard
     private static DiskSpaceCheckResult Sufficient(long requiredBytes) =>
         new(DiskSpaceStatus.Sufficient, requiredBytes, long.MaxValue, null);
 
-    private static bool IsFat32(string? format) =>
-        format?.Trim().Equals("FAT32", StringComparison.OrdinalIgnoreCase) == true;
+    private static long? GetMaximumFileSize(string? format)
+    {
+        var value = format?.Trim();
+        if (string.IsNullOrEmpty(value))
+        {
+            return null;
+        }
+
+        if (value.Equals("FAT32", StringComparison.OrdinalIgnoreCase))
+        {
+            return Fat32MaximumFileSize;
+        }
+
+        // FAT16 (and plain FAT) volumes cap individual files at 2 GiB.
+        if (value.Equals("FAT16", StringComparison.OrdinalIgnoreCase) ||
+            value.Equals("FAT", StringComparison.OrdinalIgnoreCase))
+        {
+            return Fat16MaximumFileSize;
+        }
+
+        return null;
+    }
 
     private static string? FindExistingDirectory(string directory)
     {

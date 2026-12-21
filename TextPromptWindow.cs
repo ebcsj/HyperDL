@@ -14,8 +14,9 @@ public sealed class TextPromptWindow : Window
 {
     private readonly TextBox _input;
 
-    private TextPromptWindow(string title, string label, string initialValue)
+    private TextPromptWindow(Window? owner, string title, string label, string initialValue)
     {
+        Owner = owner;
         Title = title;
         Width = 560;
         SizeToContent = SizeToContent.Height;
@@ -61,6 +62,12 @@ public sealed class TextPromptWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 16, 0, 0)
         };
+        // The button styles live in MainWindow.Resources, so look them up on
+        // the owner window; Application.TryFindResource cannot see them.
+        var toolStyle = owner?.TryFindResource("ToolButton") as Style ??
+                        Application.Current?.TryFindResource("ToolButton") as Style;
+        var primaryStyle = owner?.TryFindResource("PrimaryButton") as Style ??
+                           Application.Current?.TryFindResource("PrimaryButton") as Style;
         var cancel = new Button
         {
             Content = LocalizationManager.GetString("CancelButton"),
@@ -68,7 +75,7 @@ public sealed class TextPromptWindow : Window
             Height = 34,
             Margin = new Thickness(0, 0, 8, 0),
             IsCancel = true,
-            Style = Application.Current?.TryFindResource("ToolButton") as Style
+            Style = toolStyle
         };
         var ok = new Button
         {
@@ -76,7 +83,7 @@ public sealed class TextPromptWindow : Window
             Width = 92,
             Height = 34,
             IsDefault = true,
-            Style = Application.Current?.TryFindResource("PrimaryButton") as Style
+            Style = primaryStyle
         };
         ok.Click += (_, _) => Accept();
         buttons.Children.Add(cancel);
@@ -100,7 +107,7 @@ public sealed class TextPromptWindow : Window
         string label,
         string initialValue)
     {
-        var dialog = new TextPromptWindow(title, label, initialValue) { Owner = owner };
+        var dialog = new TextPromptWindow(owner, title, label, initialValue);
         return dialog.ShowDialog() == true ? dialog.Value : null;
     }
 
@@ -115,7 +122,8 @@ public sealed class TextPromptWindow : Window
 
     private void Accept()
     {
-        if (string.IsNullOrWhiteSpace(Value))
+        // KeyDown and the default button can both fire for Enter.
+        if (DialogResult.HasValue || string.IsNullOrWhiteSpace(Value))
         {
             return;
         }

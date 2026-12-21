@@ -129,6 +129,13 @@ public sealed class HttpProbe
         {
             return CreateUnknownMetadata(uri);
         }
+        catch (FormatException)
+        {
+            // Header values are parsed lazily by System.Net.Http.Headers. A
+            // malformed Content-Disposition/Content-Range must not fail the
+            // whole probe with an unhandled exception.
+            return CreateUnknownMetadata(uri);
+        }
         catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
         {
             return CreateUnknownMetadata(uri);

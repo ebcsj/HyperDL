@@ -182,7 +182,9 @@ or drag the direct link into HyperDL.
 
 ## Version
 
-Extension version: **1.4.1**
+Extension version: **1.4.2**
 
 Native messaging is attempted first; the `hyperdl://` protocol remains the
-compatibility fallback.
+compatibility fallback. The link context menu falls back safely when the local
+native host is unavailable, and concurrent service-worker startup shares one
+context-menu creation task.

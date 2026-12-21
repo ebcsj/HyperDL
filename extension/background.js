@@ -59,9 +59,17 @@ function buildProtocolUrl(url, settings) {
   return `hyperdl://add?url=${encodedUrl}&connections=${encodedConnections}&confirm=${confirm}`;
 }
 
-async function ensureContextMenu() {
-  await new Promise((resolve) => {
+function createContextMenu() {
+  return new Promise((resolve) => {
     chrome.contextMenus.removeAll(() => {
+      const removeError = chrome.runtime.lastError;
+      if (removeError) {
+        console.warn(
+          "HyperDL: could not clear old context menus.",
+          removeError.message
+        );
+      }
+
       chrome.contextMenus.create(
         {
           id: MENU_ID,
@@ -69,10 +77,11 @@ async function ensureContextMenu() {
           contexts: ["link"],
         },
         () => {
-          if (chrome.runtime.lastError) {
+          const createError = chrome.runtime.lastError;
+          if (createError) {
             console.warn(
               "HyperDL: could not create the context menu.",
-              chrome.runtime.lastError.message
+              createError.message
             );
           }
           resolve();
@@ -80,6 +89,19 @@ async function ensureContextMenu() {
       );
     });
   });
+}
+
+// The worker can start and receive onInstalled/onStartup at the same time.
+// Sharing a single task avoids removeAll/create calls racing each other.
+let contextMenuTask = null;
+
+function ensureContextMenu() {
+  if (!contextMenuTask) {
+    contextMenuTask = createContextMenu().finally(() => {
+      contextMenuTask = null;
+    });
+  }
+  return contextMenuTask;
 }
 
 async function ensureDefaultSettings() {
@@ -130,6 +152,19 @@ async function sendViaNativeMessaging(url, settings) {
   }
 }
 
+/**
+ * Hand the hyperdl:// URL to the operating system. A background service worker
+ * has no DOM, so an <a>.click() fallback (as used by popup.js) is unavailable;
+ * opening a tab with the protocol URL is the supported way to do this here.
+ */
+async function openHyperDL(url) {
+  try {
+    await chrome.tabs.create({ url });
+  } catch (error) {
+    console.warn("HyperDL: could not launch protocol handler.", error);
+  }
+}
+
 async function handleLinkClick(info, tab) {
   if (info.menuItemId !== MENU_ID) {
     return;
@@ -147,7 +182,7 @@ async function handleLinkClick(info, tab) {
   }
 
   const protocolUrl = buildProtocolUrl(linkUrl, settings);
-  await openHyperDL(protocolUrl, tab && tab.id);
+  await openHyperDL(protocolUrl);
 }
 
 chrome.runtime.onInstalled.addListener((details) => {

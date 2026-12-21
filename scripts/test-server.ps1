@@ -611,6 +611,7 @@ try {
         $contextTask = $listener.GetContextAsync()
 
         $powerShell = [PowerShell]::Create()
+        $powerShell.RunspacePool = $pool
         $null = $powerShell.AddScript($handlerText)
         $null = $powerShell.AddArgument($context)
         $null = $powerShell.AddArgument($FilePath)

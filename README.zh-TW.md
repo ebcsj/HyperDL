@@ -51,7 +51,8 @@ HyperDL 是由 **Kerby Chow** 建立的獨立開源專案。
 > **v1.4.1 是正確性更新。** v1.4.0 的更新器因為 .NET SDK 在版本字串附加
 > `+<commit>`，無法偵測新版本；v1.4.0 使用者必須手動安裝 v1.4.1 一次。
 > 此版也修正「選不要更新，關閉程式仍執行安裝檔」及「單連線下載完成後重啟
-> 又重複下載」的問題。
+> 又重複下載」的問題。最後一輪並強化 Chrome 擴充功能橋接、下載狀態持久化、
+> 更新／安裝安全、資料儲存容錯與 CLI/IPC 啟動流程。
 
 | 功能 | 狀態 | 說明 |
 |---|---|---|
@@ -138,7 +139,7 @@ Auto 數值只是目標，不是保證。必須確認伺服器支援 Range、檔
 
 ## 安裝
 
-請從最新的 GitHub Release 下載 `HyperDL_1.4.1_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
+請從最新的 GitHub Release 下載 `HyperDL_1.4.2_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
 即可更新。預設安裝路徑為：
 
 ```text
@@ -149,9 +150,8 @@ Setup 安裝包已包含 self-contained 發布檔案；安裝時不會再從其�
 一般解除安裝會移除已安裝的應用程式，但不會刻意刪除使用者下載內容或
 `%LOCALAPPDATA%\HyperDL` 下的資料。
 
-GitHub Release 另提供 Portable ZIP（`HyperDL_<版本>_win-x64_portable.zip`），由 Release
-workflow 從相同的 self-contained 發布輸出封裝；解壓縮後直接執行 `HyperDL.exe` 即可，
-無需安裝。
+Release 提供的下載只有兩個：`HyperDL_<版本>_Setup.exe`（安裝程式）與
+`HyperDL-Chrome.zip`（Chrome 擴充功能橋接）；`SHA256SUMS.txt` 收錄兩者的檢查碼。
 
 ## 快速開始
 
@@ -321,10 +321,11 @@ powershell -ExecutionPolicy Bypass -File scripts\test-installer.ps1
 
 Release 由 GitHub Actions 自動建置：推送 `v*` tag（或手動執行 Release workflow）後，
 CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperDL_<版本>_Setup.exe`、
-封裝 `HyperDL_<版本>_win-x64_portable.zip`，並產生 `SHA256SUMS.txt` 附加到 Release。
+以 build-extension.ps1 重新封裝 `HyperDL-Chrome.zip`，並產生收錄兩者的 `SHA256SUMS.txt`
+附加到 Release（下載僅提供安裝程式與 Chrome 擴充 ZIP）。
 原始碼 Repository 不提交產生的 `bin/`、`obj/` 或 `artifacts/` 目錄。
 
-請使用版本化 Setup（目前為 `HyperDL_1.4.1_Setup.exe`）更新既有安裝；v1.4.0
+請使用版本化 Setup（目前為 `HyperDL_1.4.2_Setup.exe`）更新既有安裝；v1.4.0
 使用者需手動安裝一次。
 
 ## 疑難排解

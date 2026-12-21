@@ -24,17 +24,11 @@ public sealed class LocalizationManager : INotifyPropertyChanged
     public static LocalizationManager Instance { get; } = new();
 
     public event PropertyChangedEventHandler? PropertyChanged;
-    public event EventHandler? LanguageChanged;
-
-    public AppLanguage CurrentLanguage { get; private set; } = AppLanguage.System;
 
     public string this[string key] => StringTables.Resolve(_table, key);
 
-    public string Get(string key) => this[key];
-
     public void Apply(AppLanguage language)
     {
-        CurrentLanguage = language;
         _table = language switch
         {
             AppLanguage.TraditionalChinese => StringTables.TraditionalChinese,
@@ -42,8 +36,6 @@ public sealed class LocalizationManager : INotifyPropertyChanged
             _ => StringTables.ForCulture(CultureInfo.CurrentUICulture)
         };
         PropertyChanged?.Invoke(this, new PropertyChangedEventArgs("Item[]"));
-        PropertyChanged?.Invoke(this, new PropertyChangedEventArgs(nameof(CurrentLanguage)));
-        LanguageChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public static string GetString(string key) => Instance[key];
@@ -204,6 +196,7 @@ public static class StringTables
         ["UpdateReadyMessage"] = "Version {0} has been downloaded and verified.\n\nInstall now? HyperDL will close and the installer will run.",
         ["UpdateVerifiedFormat"] = "Update {0} downloaded and verified.",
         ["UpdateDownloadFailed"] = "Update download failed.",
+        ["UpdateInstallFailed"] = "Could not install the update.",
         ["LegalTitle"] = "Please download responsibly",
         ["LegalMessage"] = "Only download files you have the right to access. HyperDL does not bypass DRM, protected content, or access restrictions.",
         ["OkButton"] = "OK",
@@ -394,6 +387,7 @@ public static class StringTables
         ["UpdateReadyMessage"] = "版本 {0} 已下載並通過驗證。\n\n要立即安裝嗎？HyperDL 將關閉並執行安裝程式。",
         ["UpdateVerifiedFormat"] = "更新 {0} 已下載並通過驗證。",
         ["UpdateDownloadFailed"] = "更新下載失敗。",
+        ["UpdateInstallFailed"] = "無法安裝更新。",
         ["LegalTitle"] = "請合法使用",
         ["LegalMessage"] = "請只下載你有權取得的檔案。HyperDL 不提供 DRM 繞過、受保護內容提取或存取限制繞過功能。",
         ["OkButton"] = "確定",

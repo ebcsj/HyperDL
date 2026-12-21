@@ -27,17 +27,6 @@ internal sealed class ConcurrencyGate
         }
     }
 
-    public int Limit
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return _limit;
-            }
-        }
-    }
-
     public void SetLimit(int limit)
     {
         lock (_sync)
@@ -58,7 +47,7 @@ internal sealed class ConcurrencyGate
                 return Task.FromResult(new Lease(this));
             }
 
-            var waiter = new Waiter(cancellationToken);
+            var waiter = new Waiter();
             _waiters.Enqueue(waiter);
             if (cancellationToken.CanBeCanceled)
             {
@@ -99,9 +88,8 @@ internal sealed class ConcurrencyGate
         }
     }
 
-    private sealed class Waiter(CancellationToken cancellationToken)
+    private sealed class Waiter
     {
-        public CancellationToken CancellationToken { get; } = cancellationToken;
         public TaskCompletionSource<Lease> Completion { get; } =
             new(TaskCreationOptions.RunContinuationsAsynchronously);
         public CancellationTokenRegistration Registration { get; set; }

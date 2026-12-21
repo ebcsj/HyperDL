@@ -64,8 +64,12 @@ public static class UpdateInstaller
             return false;
         }
 
-        return uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) ||
-               uri.Host.EndsWith(".github.com", StringComparison.OrdinalIgnoreCase);
+        // Restrict to this project's release assets, not arbitrary GitHub
+        // subdomains or repositories.
+        return uri.Host.Equals("github.com", StringComparison.OrdinalIgnoreCase) &&
+               uri.AbsolutePath.StartsWith(
+                   "/ebcsj/HyperDL/releases/",
+                   StringComparison.OrdinalIgnoreCase);
     }
 
     public static async Task<DownloadedUpdate?> DownloadAndVerifyAsync(
@@ -89,31 +93,53 @@ public static class UpdateInstaller
         }
 
         var installerPath = Path.Combine(destinationDirectory, installerName);
-
-        await DownloadFileAsync(installerUrl!, installerPath, progress, cancellationToken)
-            .ConfigureAwait(false);
-
         var sumsPath = Path.Combine(destinationDirectory, "SHA256SUMS.txt");
-        await DownloadFileAsync(sumsUrl!, sumsPath, null, cancellationToken)
-            .ConfigureAwait(false);
-        var expected = ParseSums(await File.ReadAllTextAsync(sumsPath, cancellationToken)
-            .ConfigureAwait(false), installerName);
-        if (expected is null)
+        try
         {
-            File.Delete(installerPath);
-            return null;
-        }
+            await DownloadFileAsync(installerUrl!, installerPath, progress, cancellationToken)
+                .ConfigureAwait(false);
 
-        var actual = await FileHash.ComputeSha256Async(installerPath, cancellationToken)
-            .ConfigureAwait(false);
-        var verified = string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
-        if (!verified)
+            await DownloadFileAsync(sumsUrl!, sumsPath, null, cancellationToken)
+                .ConfigureAwait(false);
+            var expected = ParseSums(await File.ReadAllTextAsync(sumsPath, cancellationToken)
+                .ConfigureAwait(false), installerName);
+            if (expected is null)
+            {
+                return null;
+            }
+
+            var actual = await FileHash.ComputeSha256Async(installerPath, cancellationToken)
+                .ConfigureAwait(false);
+            var verified = string.Equals(actual, expected, StringComparison.OrdinalIgnoreCase);
+            if (!verified)
+            {
+                return null;
+            }
+
+            return new DownloadedUpdate(installerPath, expected, actual, verified);
+        }
+        catch
         {
-            File.Delete(installerPath);
-            return null;
+            // Never leave a partial installer or sums file behind on failure.
+            TryDelete(installerPath);
+            TryDelete(sumsPath);
+            throw;
         }
+    }
 
-        return new DownloadedUpdate(installerPath, expected, actual, verified);
+    private static void TryDelete(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch
+        {
+            // Best effort cleanup.
+        }
     }
 
     private static string? GetSafeAssetName(string url)
@@ -154,12 +180,32 @@ public static class UpdateInstaller
             64 * 1024,
             FileOptions.Asynchronous | FileOptions.SequentialScan);
 
+        // HttpClient.Timeout stops applying once response headers arrive, so
+        // enforce an idle-read timeout here to avoid a stalled update forever.
+        using var readTimeout = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         var buffer = new byte[64 * 1024];
         long written = 0;
-        int read;
-        while ((read = await source.ReadAsync(buffer, cancellationToken).ConfigureAwait(false)) > 0)
+        while (true)
         {
-            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken).ConfigureAwait(false);
+            readTimeout.CancelAfter(TimeSpan.FromSeconds(30));
+            int read;
+            try
+            {
+                read = await source.ReadAsync(buffer, readTimeout.Token).ConfigureAwait(false);
+            }
+            catch (OperationCanceledException) when (
+                readTimeout.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+            {
+                throw new TimeoutException("The update download stalled.");
+            }
+
+            if (read == 0)
+            {
+                break;
+            }
+
+            await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken)
+                .ConfigureAwait(false);
             written += read;
             if (progress is not null && total is > 0)
             {

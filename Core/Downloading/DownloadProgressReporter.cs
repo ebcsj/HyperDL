@@ -47,12 +47,17 @@ internal sealed class DownloadProgressReporter
             }
 
             var totalDownloaded = _totalDownloaded;
-            var rawSpeed = elapsed.TotalSeconds > 0
-                ? (totalDownloaded - _lastReportedBytes) / elapsed.TotalSeconds
-                : 0;
-            _smoothedBytesPerSecond = _smoothedBytesPerSecond <= 0
-                ? rawSpeed
-                : _smoothedBytesPerSecond * 0.7 + rawSpeed * 0.3;
+            if (!force && elapsed.TotalSeconds > 0)
+            {
+                var rawSpeed = (totalDownloaded - _lastReportedBytes) / elapsed.TotalSeconds;
+                _smoothedBytesPerSecond = _smoothedBytesPerSecond <= 0
+                    ? rawSpeed
+                    : _smoothedBytesPerSecond * 0.7 + rawSpeed * 0.3;
+                _lastReportTime = now;
+                _lastReportedBytes = totalDownloaded;
+            }
+            // Forced reports only refresh the UI snapshot. Updating the sample
+            // window here would divide tiny byte deltas by tiny elapsed times.
             var segments = _scheduler.Snapshot();
             var segmentProgress = segments
                 .Select(segment => new DownloadSegmentProgress(
@@ -64,9 +69,6 @@ internal sealed class DownloadProgressReporter
                     segment.Status,
                     segment.ErrorMessage))
                 .ToArray();
-
-            _lastReportTime = now;
-            _lastReportedBytes = totalDownloaded;
 
             try
             {

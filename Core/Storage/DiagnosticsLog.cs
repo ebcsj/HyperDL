@@ -1,5 +1,6 @@
 using System.IO;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace HyperDL.Core;
 
@@ -11,6 +12,13 @@ namespace HyperDL.Core;
 public static class DiagnosticsLog
 {
     private static readonly object Sync = new();
+
+    private static readonly Regex UserInfoPattern = new(
+        @"(?<scheme>https?|ftp)://[^/\s:@]+:[^/\s@]*@",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled);
+    private static readonly Regex SensitiveQueryPattern = new(
+        @"(?i)([?&](?:token|key|password|passwd|pwd|secret|auth|access_token|api_key)=)[^&\s]*",
+        RegexOptions.Compiled);
 
     public static string DirectoryPath { get; } = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
@@ -33,12 +41,19 @@ public static class DiagnosticsLog
         Write("ERROR", detail);
     }
 
+    private static string Sanitize(string message)
+    {
+        // Exception messages can embed URLs with credentials or tokens.
+        var withoutUserInfo = UserInfoPattern.Replace(message, "${scheme}://***@");
+        return SensitiveQueryPattern.Replace(withoutUserInfo, "$1***");
+    }
+
     private static void Write(string level, string message)
     {
         try
         {
             Directory.CreateDirectory(DirectoryPath);
-            var line = $"{DateTimeOffset.Now:O} [{level}] {message}{Environment.NewLine}";
+            var line = $"{DateTimeOffset.Now:O} [{level}] {Sanitize(message)}{Environment.NewLine}";
             lock (Sync)
             {
                 File.AppendAllText(CurrentFilePath, line, Encoding.UTF8);

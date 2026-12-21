@@ -94,41 +94,69 @@ public sealed class UpdateCoordinator
                 return false;
             }
 
+            // Claim the flow up front: a concurrent Decline()/Prepare() must
+            // not swap or delete the installer during re-verification.
             update = _ready;
+            _state = UpdateFlowState.Installing;
         }
 
         try
         {
             if (!File.Exists(update.InstallerPath))
             {
-                return Fail("The downloaded installer no longer exists.");
+                return Fail("The downloaded installer no longer exists.", update);
             }
 
             var actual = await _computeHash(update.InstallerPath, cancellationToken)
                 .ConfigureAwait(false);
+            lock (_sync)
+            {
+                if (!ReferenceEquals(_ready, update))
+                {
+                    return false;
+                }
+            }
+
             if (!string.Equals(actual, update.ExpectedSha256, StringComparison.OrdinalIgnoreCase))
             {
                 DeleteInstaller(update.InstallerPath);
-                return Fail("The downloaded installer failed checksum verification.");
+                return Fail("The downloaded installer failed checksum verification.", update);
             }
 
-            _launch(update.InstallerPath);
+            // Hold the lock across the consent re-check and the launch itself:
+            // a concurrent Decline()/Cancel() between the check and the launch
+            // would delete the installer and record the decision, yet the
+            // installer would still be started below.
             lock (_sync)
             {
+                if (!ReferenceEquals(_ready, update))
+                {
+                    return false;
+                }
+
+                _launch(update.InstallerPath);
                 _ready = null;
-                _state = UpdateFlowState.Installing;
             }
 
             return true;
         }
         catch (OperationCanceledException)
         {
+            lock (_sync)
+            {
+                if (ReferenceEquals(_ready, update) && _state == UpdateFlowState.Installing)
+                {
+                    _ready = null;
+                    _state = UpdateFlowState.Idle;
+                }
+            }
+
             return false;
         }
         catch (Exception exception)
         {
             _log?.Invoke($"Update installer launch failed: {exception.GetType().Name}");
-            return Fail("The installer could not be started.");
+            return Fail("The installer could not be started.", update);
         }
     }
 
@@ -171,13 +199,21 @@ public sealed class UpdateCoordinator
         }
     }
 
-    private bool Fail(string message)
+    /// <summary>
+    /// Marks the flow failed, but only when <paramref name="update"/> is still
+    /// the pending one. A stale failure (update A failing after Prepare() has
+    /// already swapped in update B) must not destroy B's Ready state.
+    /// </summary>
+    private bool Fail(string message, DownloadedUpdate? update)
     {
         _log?.Invoke(message);
         lock (_sync)
         {
-            _ready = null;
-            _state = UpdateFlowState.Failed;
+            if (ReferenceEquals(_ready, update))
+            {
+                _ready = null;
+                _state = UpdateFlowState.Failed;
+            }
         }
 
         return false;

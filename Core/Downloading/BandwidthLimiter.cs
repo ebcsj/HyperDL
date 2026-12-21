@@ -27,8 +27,22 @@ public sealed class BandwidthLimiter
             : Math.Min((long)kilobytesPerSecond * 1024, long.MaxValue / 2);
         lock (_sync)
         {
+            var now = Stopwatch.GetTimestamp();
+            if (bytes <= 0 || _bytesPerSecond <= 0 || _nextAvailableTimestamp <= now)
+            {
+                _nextAvailableTimestamp = 0;
+            }
+            else
+            {
+                // Re-price the outstanding debt at the new rate instead of
+                // discarding it; queued bytes must still be paid for.
+                var debtBytes = (_nextAvailableTimestamp - now) /
+                                (double)Stopwatch.Frequency * _bytesPerSecond;
+                _nextAvailableTimestamp = now +
+                    (long)Math.Ceiling(debtBytes / bytes * Stopwatch.Frequency);
+            }
+
             Volatile.Write(ref _bytesPerSecond, bytes);
-            _nextAvailableTimestamp = 0;
         }
     }
 

@@ -26,20 +26,36 @@ public static class ActivationParser
 
     public static ActivationRequest Parse(string? payload)
     {
+        if (string.IsNullOrWhiteSpace(payload))
+        {
+            return new ActivationRequest([], false, null, null, null);
+        }
+
+        var tokens = payload.Split(
+            ['\r', '\n', '\t', ' '],
+            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        return ParseTokens(tokens);
+    }
+
+    /// <summary>
+    /// Parses real argv entries. Splitting a joined string would break a quoted
+    /// URL that contains spaces, so command-line callers must use this overload.
+    /// </summary>
+    public static ActivationRequest Parse(IReadOnlyList<string> args)
+    {
+        ArgumentNullException.ThrowIfNull(args);
+        return args.Count == 0 ? Parse((string?)null) : ParseTokens(args);
+    }
+
+    private static ActivationRequest ParseTokens(IEnumerable<string> values)
+    {
         var uris = new List<Uri>();
         var invalid = new List<string>();
         var external = false;
         int? connections = null;
         bool? confirm = null;
 
-        if (string.IsNullOrWhiteSpace(payload))
-        {
-            return new ActivationRequest(uris, false, null, null, null);
-        }
-
-        var tokens = payload.Split(
-            ['\r', '\n', '\t', ' '],
-            StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        var tokens = values.ToArray();
         for (var index = 0; index < tokens.Length; index++)
         {
             var token = tokens[index].Trim().Trim('"', '\'', '<', '>');

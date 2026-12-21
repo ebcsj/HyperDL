@@ -2,8 +2,9 @@ namespace HyperDL.Core;
 
 /// <summary>
 /// Process-wide connection cap shared by all download workers. Waiters are
-/// queued without consuming capacity, and lowering or raising the limit takes
-/// effect immediately.
+/// queued without consuming capacity. Lowering the limit immediately blocks
+/// new acquisitions; leases already held finish naturally before the active
+/// count converges to the new limit.
 /// </summary>
 public sealed class GlobalConnectionLimiter
 {
@@ -21,7 +22,6 @@ public sealed class GlobalConnectionLimiter
 
     public static GlobalConnectionLimiter Shared { get; } = new();
 
-    public int Limit => _gate.Limit;
     public int ActiveCount => _gate.Active;
 
     public void SetLimit(int limit)

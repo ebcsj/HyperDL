@@ -36,10 +36,6 @@ public sealed class DownloadEngine : IDisposable
     /// </summary>
     public int BufferSize => _options.BufferMode.ResolveBufferSize(1);
 
-    public BufferMode BufferMode => _options.BufferMode;
-
-    public int SpeedLimitKBps => _bandwidthLimiter.LimitKBps;
-
     public void SetSpeedLimit(int kilobytesPerSecond) =>
         _bandwidthLimiter.SetLimit(kilobytesPerSecond);
 
@@ -190,7 +186,7 @@ public sealed class DownloadEngine : IDisposable
         return session;
     }
 
-    public Task<string> DownloadAsync(
+    public async Task<string> DownloadAsync(
         DownloadSession session,
         IProgress<DownloadProgress>? progress = null,
         CancellationToken cancellationToken = default,
@@ -202,9 +198,31 @@ public sealed class DownloadEngine : IDisposable
             session.BufferModeOverride = selected;
         }
 
-        session.PrepareResume();
-        session.Status = DownloadSessionStatus.Downloading;
-        return DownloadSegmentedAsync(session, progress, cancellationToken);
+        lock (session.SyncRoot)
+        {
+            if (session.Running)
+            {
+                throw new InvalidOperationException(
+                    "This download session is already running.");
+            }
+
+            session.Running = true;
+        }
+
+        try
+        {
+            session.PrepareResume();
+            session.Status = DownloadSessionStatus.Downloading;
+            return await DownloadSegmentedAsync(session, progress, cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            lock (session.SyncRoot)
+            {
+                session.Running = false;
+            }
+        }
     }
 
     public Task<string> DownloadAsync(
@@ -460,7 +478,6 @@ public sealed class DownloadEngine : IDisposable
         IProgress<DownloadProgress>? progress,
         CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
         var totalBytes = session.Metadata.ContentLength!.Value;
         long downloadedBytes;
         lock (session.SyncRoot)
@@ -469,9 +486,6 @@ public sealed class DownloadEngine : IDisposable
         }
 
         var downloadDirectory = Path.GetDirectoryName(session.PartPath) ?? _downloadDirectory;
-        DiskSpaceGuard.EnsureAvailable(
-            downloadDirectory,
-            Math.Max(0, totalBytes - downloadedBytes));
         var mode = session.BufferModeOverride ?? _options.BufferMode;
         var dynamicSegmentation = _options.DynamicSegmentation &&
                                   (session.DynamicSegmentationOverride ?? true) &&
@@ -504,6 +518,13 @@ public sealed class DownloadEngine : IDisposable
 
         try
         {
+            // Early failures must take the same cleanup path: otherwise the
+            // reserved destination name leaks and later retries get "(1)".
+            cancellationToken.ThrowIfCancellationRequested();
+            DiskSpaceGuard.EnsureAvailable(
+                downloadDirectory,
+                Math.Max(0, totalBytes - downloadedBytes));
+
             using var linkedCancellation = CancellationTokenSource.CreateLinkedTokenSource(
                 cancellationToken,
                 session.PauseToken);
@@ -632,9 +653,13 @@ public sealed class DownloadEngine : IDisposable
                 }
             }
         }
-        catch (OperationCanceledException) when (session.PauseRequested)
+        // An explicit cancellation (the outer token) always wins over a
+        // pending pause; otherwise Cancel() would show up as Paused.
+        catch (OperationCanceledException) when (
+            !cancellationToken.IsCancellationRequested && session.PauseRequested)
         {
             TryFlush(partStream);
+            // Keep the reservation: a resumed download writes to the same path.
             session.Status = DownloadSessionStatus.Paused;
             reporter.Report(force: true);
             throw;
@@ -642,6 +667,7 @@ public sealed class DownloadEngine : IDisposable
         catch (OperationCanceledException)
         {
             TryFlush(partStream);
+            session.ReleasePathReservation();
             session.Status = DownloadSessionStatus.Cancelled;
             reporter.Report(force: true);
             throw;
@@ -649,6 +675,7 @@ public sealed class DownloadEngine : IDisposable
         catch
         {
             TryFlush(partStream);
+            session.ReleasePathReservation();
             session.Status = DownloadSessionStatus.Recoverable;
             reporter.Report(force: true);
             throw;

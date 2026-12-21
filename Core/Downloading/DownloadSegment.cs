@@ -40,7 +40,6 @@ public sealed class DownloadSegment
     public long CurrentOffset { get; internal set; }
     public long BytesDownloaded { get; internal set; }
     public long ExpectedLength => Math.Max(0, EndOffset - StartOffset + 1);
-    public long RemainingLength => Math.Max(0, EndOffset - CurrentOffset + 1);
     public DownloadSegmentStatus Status { get; internal set; }
     public string? ErrorMessage { get; internal set; }
 

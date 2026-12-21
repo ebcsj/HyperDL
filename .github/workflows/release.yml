@@ -158,15 +158,22 @@ jobs:
           $installerAsset = Join-Path $assetsDir $installerName
           Copy-Item -LiteralPath $installer -Destination $installerAsset -Force
 
-          $portableName = "HyperDL_${version}_win-x64_portable.zip"
-          $portableZip = Join-Path $assetsDir $portableName
-          if (Test-Path -LiteralPath $portableZip) {
-              Remove-Item -LiteralPath $portableZip -Force
+          # The only downloads offered are the installer and the Chrome
+          # extension bridge; build and stage the extension ZIP alongside it.
+          # build-extension.ps1 is pure cmdlets and never sets $LASTEXITCODE,
+          # so detect failure through the error record instead.
+          try {
+              & (Join-Path $root 'scripts\build-extension.ps1')
           }
-          Compress-Archive -Path (Join-Path $publishDir '*') -DestinationPath $portableZip -CompressionLevel Optimal
+          catch {
+              throw "scripts/build-extension.ps1 failed: $($_.Exception.Message)"
+          }
+          $extensionZip = Join-Path $assetsDir 'HyperDL-Chrome.zip'
+          Copy-Item -LiteralPath (Join-Path $root 'artifacts\extension\HyperDL-Chrome.zip') `
+              -Destination $extensionZip -Force
 
           $checksums = Join-Path $assetsDir 'SHA256SUMS.txt'
-          $lines = foreach ($file in @($installerAsset, $portableZip)) {
+          $lines = foreach ($file in @($installerAsset, $extensionZip)) {
               $hash = (Get-FileHash -LiteralPath $file -Algorithm SHA256).Hash.ToLowerInvariant()
               "$hash  $([System.IO.Path]::GetFileName($file))"
           }
@@ -175,7 +182,7 @@ jobs:
           Get-Content -LiteralPath $checksums | ForEach-Object { Write-Host $_ }
 
           "installer_path=$assetsRelative/$installerName" >> $env:GITHUB_OUTPUT
-          "portable_zip_path=$assetsRelative/$portableName" >> $env:GITHUB_OUTPUT
+          "extension_zip_path=$assetsRelative/HyperDL-Chrome.zip" >> $env:GITHUB_OUTPUT
           "checksums_path=$assetsRelative/SHA256SUMS.txt" >> $env:GITHUB_OUTPUT
 
       - name: Create GitHub Release
@@ -185,7 +192,7 @@ jobs:
           name: HyperDL ${{ steps.release.outputs.version }}
           files: |
             ${{ steps.package.outputs.installer_path }}
-            ${{ steps.package.outputs.portable_zip_path }}
+            ${{ steps.package.outputs.extension_zip_path }}
             ${{ steps.package.outputs.checksums_path }}
           generate_release_notes: true
           prerelease: ${{ contains(steps.release.outputs.version, '-') }}

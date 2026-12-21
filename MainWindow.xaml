@@ -430,7 +430,7 @@
                                             </Grid.ColumnDefinitions>
                                             <ProgressBar Style="{StaticResource SlimProgress}"
                                                          Maximum="100"
-                                                         Value="{Binding Percentage, TargetNullValue=0}"
+                                                         Value="{Binding Percentage, Mode=OneWay, TargetNullValue=0}"
                                                          VerticalAlignment="Center"
                                                          Margin="0,0,8,0" />
                                             <TextBlock Grid.Column="1"
@@ -586,7 +586,9 @@
                                                  Maximum="100"
                                                  ToolTip="{Binding Status}">
                                         <ProgressBar.Value>
-                                            <MultiBinding Converter="{StaticResource SegmentPercent}">
+                                            <!-- RangeBase.Value is TwoWay by default, but every
+                                                 source property here is read-only. -->
+                                            <MultiBinding Converter="{StaticResource SegmentPercent}" Mode="OneWay">
                                                 <Binding Path="BytesDownloaded" />
                                                 <Binding Path="ExpectedLength" />
                                             </MultiBinding>

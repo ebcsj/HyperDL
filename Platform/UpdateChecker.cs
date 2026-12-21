@@ -38,12 +38,13 @@ public static class UpdateChecker
             using var document = await JsonDocument.ParseAsync(stream, cancellationToken: cancellationToken)
                 .ConfigureAwait(false);
             var root = document.RootElement;
-            if (root.TryGetProperty("draft", out var draft) && draft.GetBoolean())
+            if (root.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
             {
                 return null;
             }
 
-            var tag = root.TryGetProperty("tag_name", out var tagElement)
+            var tag = root.TryGetProperty("tag_name", out var tagElement) &&
+                      tagElement.ValueKind == JsonValueKind.String
                 ? tagElement.GetString()
                 : null;
             if (string.IsNullOrWhiteSpace(tag))
@@ -52,6 +53,7 @@ public static class UpdateChecker
             }
 
             var url = root.TryGetProperty("html_url", out var urlElement) &&
+                      urlElement.ValueKind == JsonValueKind.String &&
                       !string.IsNullOrWhiteSpace(urlElement.GetString())
                 ? urlElement.GetString()!
                 : "https://github.com/ebcsj/HyperDL/releases";
@@ -65,6 +67,8 @@ public static class UpdateChecker
                 {
                     if (asset.TryGetProperty("name", out var nameElement) &&
                         asset.TryGetProperty("browser_download_url", out var downloadElement) &&
+                        nameElement.ValueKind == JsonValueKind.String &&
+                        downloadElement.ValueKind == JsonValueKind.String &&
                         nameElement.GetString() is { } assetName &&
                         downloadElement.GetString() is { } downloadUrl)
                     {
@@ -99,6 +103,12 @@ public static class UpdateChecker
             AutomaticDecompression = System.Net.DecompressionMethods.None,
             UseCookies = false
         };
-        return new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+        var client = new HttpClient(handler) { Timeout = TimeSpan.FromSeconds(15) };
+        // GitHub's REST API rejects requests without a User-Agent header.
+        client.DefaultRequestHeaders.UserAgent.ParseAdd("HyperDL/1.4.1");
+        client.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+        client.DefaultRequestHeaders.TryAddWithoutValidation(
+            "X-GitHub-Api-Version", "2022-11-28");
+        return client;
     }
 }

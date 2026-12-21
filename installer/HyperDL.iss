@@ -1,5 +1,5 @@
 #define AppName "HyperDL"
-#define AppVersion "1.4.1.0"
+#define AppVersion "1.4.2.0"
 #define AppPublisher "Kerby Chow"
 
 [Setup]
@@ -43,7 +43,7 @@ Type: files; Name: "{localappdata}\HyperDL\com.ebcsj.hyperdl.json"
 
 [Files]
 ; Debug symbols (.pdb) embed local build paths and are not needed at runtime,
-; so they are never shipped in the installer or the portable package.
+; so they are never shipped in the installer or the published artifacts.
 Source: "..\artifacts\publish\HyperDL\*"; DestDir: "{app}"; Excludes: "*.pdb"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]

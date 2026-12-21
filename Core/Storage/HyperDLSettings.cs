@@ -72,8 +72,6 @@ public static class UserSettingsStore
         "HyperDL",
         "settings.json");
 
-    public static string SettingsFilePath => SettingsPath;
-
     public static HyperDLSettings Load() => LoadFrom(SettingsPath);
 
     public static HyperDLSettings LoadFrom(string path)
@@ -122,8 +120,14 @@ public static class UserSettingsStore
                 string.IsNullOrWhiteSpace(pair.Key) ||
                 !double.IsFinite(pair.Value) ||
                 pair.Value < 0 || pair.Value > 10_000) ||
-            settings.WindowWidth < 640 ||
-            settings.WindowHeight < 480)
+            !double.IsFinite(settings.WindowWidth) ||
+            !double.IsFinite(settings.WindowHeight) ||
+            settings.WindowWidth < 640 || settings.WindowWidth > 7680 ||
+            settings.WindowHeight < 480 || settings.WindowHeight > 4320 ||
+            settings.WindowLeft is { } left &&
+                (!double.IsFinite(left) || left is < -100_000 or > 100_000) ||
+            settings.WindowTop is { } top &&
+                (!double.IsFinite(top) || top is < -100_000 or > 100_000))
         {
             throw new InvalidDataException("HyperDL settings file contains invalid values.");
         }

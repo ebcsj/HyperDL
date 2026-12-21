@@ -325,7 +325,6 @@ public sealed class DownloadJob : INotifyPropertyChanged
         }
     }
 
-    public bool IsResumable => Session is not null;
     public bool CanPause =>
         Status == DownloadSessionStatus.Waiting ||
         (Status == DownloadSessionStatus.Downloading && Session is not null);
@@ -344,9 +343,6 @@ public sealed class DownloadJob : INotifyPropertyChanged
         DownloadSessionStatus.Cancelled or
         DownloadSessionStatus.Recoverable;
     public bool IsCompleted => Status == DownloadSessionStatus.Completed;
-    public bool IsActive => Status is DownloadSessionStatus.Downloading or
-        DownloadSessionStatus.Pausing or
-        DownloadSessionStatus.Waiting;
 
     public string SizeText => TotalBytes is { } total ? FormatBytes(total) : "—";
 
@@ -383,7 +379,7 @@ public sealed class DownloadJob : INotifyPropertyChanged
             LocalizationManager.GetString("ErrorDetailFormat"),
             LocalizationManager.GetString(kind.ToResourceKey()),
             message)
-        : ErrorMessage ?? LocalizationManager.GetString("ErrorUnknown");
+        : ErrorMessage ?? string.Empty;
 
     internal CancellationTokenSource? Cancellation { get; set; }
     internal Task? RunTask { get; set; }
@@ -448,7 +444,6 @@ public sealed class DownloadJob : INotifyPropertyChanged
 
         Raise(nameof(Session));
         Raise(nameof(Id));
-        Raise(nameof(IsResumable));
         Raise(nameof(SegmentCount));
         Raise(nameof(ConnectionCount));
         Raise(nameof(BytesDownloaded));
@@ -551,12 +546,10 @@ public sealed class DownloadJob : INotifyPropertyChanged
         Raise(nameof(ActiveConnections));
         Raise(nameof(ConnectionCount));
         Raise(nameof(CanPause));
-        Raise(nameof(CanPause));
         Raise(nameof(CanResume));
         Raise(nameof(CanCancel));
         Raise(nameof(CanRetry));
         Raise(nameof(IsCompleted));
-        Raise(nameof(IsActive));
     }
 
     internal void SetError(Exception exception, DownloadSessionStatus status)

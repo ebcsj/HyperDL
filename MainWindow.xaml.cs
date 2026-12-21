@@ -35,6 +35,7 @@ public partial class MainWindow : Window
     private bool _reallyExit;
     private bool _shutdownPrompted;
     private bool _closing;
+    private bool _statusIsReady = true;
     private string? _lastClipboardUrl;
     private System.Windows.Forms.NotifyIcon? _trayIcon;
     private DispatcherTimer? _clipboardTimer;
@@ -429,6 +430,11 @@ public partial class MainWindow : Window
 
         if (_updateCancellation is not null)
         {
+            if (manual)
+            {
+                SetStatus(L("CheckingForUpdates"));
+            }
+
             return;
         }
 
@@ -605,6 +611,10 @@ public partial class MainWindow : Window
 
                 return new IpcResponse(true, null, null, completed.Length);
             }
+
+            case "import":
+                // Older CLI clients sent "import"; keep them working.
+                goto case "add";
 
             case "add":
             {
@@ -1816,7 +1826,20 @@ public partial class MainWindow : Window
             job.RefreshLocalization();
         }
 
-        SelectLanguageItem();
+        // Language was already applied above; suppress the ComboBox event so
+        // the import does not re-apply localization and rewrite settings.
+        var wasInitializing = _initializing;
+        _initializing = true;
+        try
+        {
+            SelectLanguageItem();
+        }
+        finally
+        {
+            _initializing = wasInitializing;
+        }
+
+        ApplyLocalization();
         SelectComboByTag(ConnectionsComboBox, imported.ConnectionCount.ToString());
         SelectComboByTag(ConcurrentComboBox, imported.MaximumConcurrentDownloads.ToString());
         SelectComboByTag(BufferModeComboBox, imported.BufferMode.ToString());
@@ -1864,6 +1887,11 @@ public partial class MainWindow : Window
         foreach (var job in _manager.Jobs)
         {
             job.RefreshLocalization();
+        }
+
+        if (_statusIsReady)
+        {
+            StatusMessageTextBlock.Text = L("ReadyStatus");
         }
 
         RebuildTrayMenu();
@@ -1921,6 +1949,15 @@ public partial class MainWindow : Window
 
     private void Window_DragOver(object sender, DragEventArgs e)
     {
+        // Internal job reordering must not be cancelled by the window-wide
+        // handler, which only knows how to copy dropped text.
+        if (e.Data.GetDataPresent(DragFormat))
+        {
+            e.Effects = DragDropEffects.Move;
+            e.Handled = true;
+            return;
+        }
+
         e.Effects = e.Data.GetDataPresent(DataFormats.UnicodeText) ||
                     e.Data.GetDataPresent(DataFormats.Text)
             ? DragDropEffects.Copy
@@ -2072,7 +2109,11 @@ public partial class MainWindow : Window
         }
     }
 
-    private void SetStatus(string message) => StatusMessageTextBlock.Text = message;
+    private void SetStatus(string message)
+    {
+        StatusMessageTextBlock.Text = message;
+        _statusIsReady = string.Equals(message, L("ReadyStatus"), StringComparison.Ordinal);
+    }
 
     private void ShowMessage(string title, string message, MessageBoxImage icon) =>
         MessageBox.Show(this, message, title, MessageBoxButton.OK, icon);

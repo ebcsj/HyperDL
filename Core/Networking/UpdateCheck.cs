@@ -80,11 +80,13 @@ public static class UpdateCheck
 
             if (leftIsNumeric && rightIsNumeric)
             {
-                var leftNumber = long.Parse(leftPart, CultureInfo.InvariantCulture);
-                var rightNumber = long.Parse(rightPart, CultureInfo.InvariantCulture);
-                if (leftNumber != rightNumber)
+                // SemVer numeric identifiers can be arbitrarily large. Compare
+                // them as digit strings to avoid OverflowException on tags from
+                // the network (e.g. v1.4.1-beta.999999999999999999999999).
+                var comparison = CompareNumericIdentifiers(leftPart, rightPart);
+                if (comparison != 0)
                 {
-                    return leftNumber.CompareTo(rightNumber);
+                    return comparison;
                 }
 
                 continue;
@@ -104,6 +106,18 @@ public static class UpdateCheck
         }
 
         return 0;
+    }
+
+    private static int CompareNumericIdentifiers(string left, string right)
+    {
+        var leftDigits = left.TrimStart('0');
+        var rightDigits = right.TrimStart('0');
+        if (leftDigits.Length != rightDigits.Length)
+        {
+            return leftDigits.Length.CompareTo(rightDigits.Length);
+        }
+
+        return string.CompareOrdinal(leftDigits, rightDigits);
     }
 
     private static bool IsNumeric(string value) =>

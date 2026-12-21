@@ -172,11 +172,6 @@ function buildProtocolUrl(url, connections, confirm) {
   return `hyperdl://add?url=${encodedUrl}&connections=${encodedConnections}&confirm=${confirmValue}`;
 }
 
-/**
- * An <a> click inside the popup is a user gesture, which is the most reliable
- * way for Chrome to hand a custom protocol to the operating system. The popup
- * stays open, but Chrome may suppress its contents while the OS prompt is up.
- */
 async function sendViaNativeMessaging(url, connections, confirm) {
   if (!chrome.runtime.sendNativeMessage) {
     return false;
@@ -196,14 +191,23 @@ async function sendViaNativeMessaging(url, connections, confirm) {
   }
 }
 
+/**
+ * An <a> click inside the popup is a user gesture, which is the most reliable
+ * way for Chrome to hand a custom protocol to the operating system. The popup
+ * stays open, but Chrome may suppress its contents while the OS prompt is up.
+ */
 function launchProtocol(protocolUrl) {
   const anchor = document.createElement("a");
   anchor.href = protocolUrl;
   anchor.rel = "noopener noreferrer";
   anchor.hidden = true;
   document.body.appendChild(anchor);
-  anchor.click();
-  anchor.remove();
+  try {
+    anchor.click();
+  }
+  finally {
+    anchor.remove();
+  }
 }
 
 async function handleSubmit(event) {

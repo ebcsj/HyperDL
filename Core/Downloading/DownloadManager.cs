@@ -288,6 +288,9 @@ public sealed class DownloadManager : IAsyncDisposable
         if (session is not null)
         {
             session.Status = DownloadSessionStatus.Paused;
+            // When the run already finished there is no engine catch block to
+            // persist this state; without it the job resumes after a restart.
+            _ = SaveQuietlyAsync(session);
         }
 
         job.Cancellation?.Cancel();
@@ -328,10 +331,21 @@ public sealed class DownloadManager : IAsyncDisposable
         }
 
         job.CancelRequested = true;
+        // An explicit cancel must win over a pending pause, otherwise the
+        // engine's cancellation handler would resume it as "Paused".
+        job.PauseRequested = false;
         job.Cancellation?.Cancel();
         if (job.RunTask is not { IsCompleted: false })
         {
+            var session = job.Session;
+            if (session is not null && session.Status != DownloadSessionStatus.Cancelled)
+            {
+                session.Status = DownloadSessionStatus.Cancelled;
+            }
+
             SetStatus(job, DownloadSessionStatus.Cancelled);
+            _ = SaveQuietlyAsync(session);
+            ForgetPending(job);
         }
     }
 
@@ -764,7 +778,16 @@ public sealed class DownloadManager : IAsyncDisposable
                     return;
                 }
 
-                await _database.SaveSessionAsync(session).ConfigureAwait(false);
+                try
+                {
+                    await _database.SaveSessionAsync(session).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // The file is already finalized. A database failure here
+                    // must not turn a completed download into "Failed".
+                }
+
                 await DeletePendingQuietlyAsync(job).ConfigureAwait(false);
                 var sha256 = await ComputeHashQuietlyAsync(path, cancellationToken).ConfigureAwait(false);
                 if (job.Removed)
@@ -817,14 +840,15 @@ public sealed class DownloadManager : IAsyncDisposable
             }
 
             // A restarted or superseded run must not touch the job state.
-            if (job.Cancellation is null || job.Cancellation.Token != cancellationToken)
+            if (!IsCurrentRun(job, cancellationToken))
             {
                 return;
             }
 
             var session = job.Session;
-            var paused = job.PauseRequested ||
-                         session?.Status is DownloadSessionStatus.Paused or DownloadSessionStatus.Pausing;
+            var paused = !job.CancelRequested &&
+                         (job.PauseRequested ||
+                          session?.Status is DownloadSessionStatus.Paused or DownloadSessionStatus.Pausing);
             if (paused)
             {
                 if (session is not null && session.Status != DownloadSessionStatus.Paused)
@@ -833,6 +857,11 @@ public sealed class DownloadManager : IAsyncDisposable
                 }
 
                 SetStatus(job, DownloadSessionStatus.Paused);
+                if (!IsCurrentRun(job, cancellationToken))
+                {
+                    return;
+                }
+
                 await SaveQuietlyAsync(session).ConfigureAwait(false);
                 // Keep the pending row for a paused job that has not created a
                 // resumable session yet. Deleting it here would make the job
@@ -846,7 +875,17 @@ public sealed class DownloadManager : IAsyncDisposable
                 }
 
                 SetStatus(job, DownloadSessionStatus.Cancelled);
+                if (!IsCurrentRun(job, cancellationToken))
+                {
+                    return;
+                }
+
                 await SaveQuietlyAsync(session).ConfigureAwait(false);
+                if (!IsCurrentRun(job, cancellationToken))
+                {
+                    return;
+                }
+
                 ForgetPending(job);
             }
         }
@@ -858,7 +897,7 @@ public sealed class DownloadManager : IAsyncDisposable
             }
 
             // A restarted or superseded run must not touch the job state.
-            if (job.Cancellation is null || job.Cancellation.Token != cancellationToken)
+            if (!IsCurrentRun(job, cancellationToken))
             {
                 return;
             }
@@ -870,11 +909,26 @@ public sealed class DownloadManager : IAsyncDisposable
             if (session is not null)
             {
                 session.Status = status;
+                if (!IsCurrentRun(job, cancellationToken))
+                {
+                    return;
+                }
+
                 await SaveQuietlyAsync(session).ConfigureAwait(false);
             }
             else
             {
+                if (!IsCurrentRun(job, cancellationToken))
+                {
+                    return;
+                }
+
                 ForgetPending(job);
+            }
+
+            if (!IsCurrentRun(job, cancellationToken))
+            {
+                return;
             }
 
             RunOnUi(() =>
@@ -915,7 +969,17 @@ public sealed class DownloadManager : IAsyncDisposable
         await FlushPendingWritesAsync().ConfigureAwait(false);
     }
 
-    private async Task SaveQuietlyAsync(DownloadSession? session)    {
+    /// <summary>
+    /// True only while this run still owns the job. Re-check after every await
+    /// so a superseded run cannot overwrite the newer run's state or rows.
+    /// </summary>
+    private static bool IsCurrentRun(DownloadJob job, CancellationToken cancellationToken) =>
+        !job.Removed &&
+        job.Cancellation is { } source &&
+        source.Token == cancellationToken;
+
+    private async Task SaveQuietlyAsync(DownloadSession? session)
+    {
         if (session is null)
         {
             return;

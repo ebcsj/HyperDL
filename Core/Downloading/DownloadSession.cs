@@ -71,6 +71,7 @@ public sealed class DownloadSession
     }
 
     internal object SyncRoot => _sync;
+    internal bool Running { get; set; }
     internal SegmentScheduler? Scheduler { get; set; }
     internal BufferMode? BufferModeOverride { get; set; }
     internal bool? DynamicSegmentationOverride { get; set; }
@@ -120,12 +121,12 @@ public sealed class DownloadSession
     {
         lock (_sync)
         {
-            if (_pauseRequested)
-            {
-                _pauseSource.Dispose();
-                _pauseSource = new CancellationTokenSource();
-                _pauseRequested = false;
-            }
+            // Always replace the pause source: a session that was cancelled or
+            // failed never reaches this branch with _pauseRequested set, and
+            // the old CTS would otherwise stay undisposed forever.
+            _pauseSource.Dispose();
+            _pauseSource = new CancellationTokenSource();
+            _pauseRequested = false;
         }
     }
 

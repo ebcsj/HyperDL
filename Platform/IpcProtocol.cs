@@ -50,13 +50,18 @@ public static class IpcProtocol
             {
                 foreach (var item in urlsElement.EnumerateArray())
                 {
-                    if (item.GetString() is { } url)
+                    // GetString() throws for non-string JSON values (numbers,
+                    // objects, …); skip those items instead of rejecting the
+                    // whole request.
+                    if (item.ValueKind == JsonValueKind.String &&
+                        item.GetString() is { } url)
                     {
                         urls.Add(url);
                     }
                 }
             }
             else if (root.TryGetProperty("url", out var urlElement) &&
+                     urlElement.ValueKind == JsonValueKind.String &&
                      urlElement.GetString() is { } single)
             {
                 urls.Add(single);

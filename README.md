@@ -45,7 +45,9 @@ trademarks, or official assets.
 > releases because the .NET SDK appends `+<commit>` to the application version.
 > Users on v1.4.0 must install v1.4.1 manually once. This release also fixes the
 > case where declining an update could still launch the installer on exit, and
-> fixes a single-connection download reappearing after restart.
+> fixes a single-connection download reappearing after restart. The final pass
+> also hardens the Chrome extension bridge, download-state persistence,
+> update/install safety, storage recovery, and CLI/IPC startup.
 
 - ✅ Complete: Dynamic segmentation (cooperative split) for eligible range-supported files ≥ 64 MiB (default on, configurable).
 - ✅ Complete: Buffer modes (`Auto`, `Low RAM`/`LowRam`, `Balanced`, `Fast`), global 64 MiB budget, per-download overrides.
@@ -167,18 +169,17 @@ again after an unexpected termination.
 
 Download the latest release from the project's GitHub Releases page. The
 recommended file for most users is the versioned Setup
-(`HyperDL_1.4.1_Setup.exe`). To update an existing installation, download and
+(`HyperDL_1.4.2_Setup.exe`). To update an existing installation, download and
 run the latest Setup.
 
-1. Download `HyperDL_1.4.1_Setup.exe` from the project's GitHub Releases page.
-2. Optionally download `HyperDL_1.4.1_win-x64_portable.zip` from the same release for a portable, no-install copy.
-3. Each release ships a `SHA256SUMS.txt` file. Calculate the local file hash in PowerShell and compare it to that trusted checksum:
+1. Download `HyperDL_1.4.2_Setup.exe` from the project's GitHub Releases page.
+2. Each release ships a `SHA256SUMS.txt` file. Calculate the local file hash in PowerShell and compare it to that trusted checksum:
 
    ```powershell
-   Get-FileHash .\HyperDL_1.4.1_Setup.exe -Algorithm SHA256
+   Get-FileHash .\HyperDL_1.4.2_Setup.exe -Algorithm SHA256
    ```
 
-4. Do not download the installer from an unknown third-party site. If no release checksum is provided, a locally calculated hash is not an independent verification source.
+3. Do not download the installer from an unknown third-party site. If no release checksum is provided, a locally calculated hash is not an independent verification source.
 
 The installer may not be code-signed, so Windows SmartScreen may show a
 warning. Check the official release page and a trusted SHA-256 value before
@@ -188,7 +189,7 @@ deciding whether to run the file; do not bypass warnings blindly.
 
 ### Using the installer
 
-1. Download `HyperDL_1.4.1_Setup.exe` from the official release.
+1. Download `HyperDL_1.4.2_Setup.exe` from the official release.
 2. Double-click the installer.
 3. Review the setup information and choose an install folder. The default is `%LOCALAPPDATA%\Programs\HyperDL`.
 4. Choose whether to create a desktop shortcut.
@@ -198,13 +199,6 @@ deciding whether to run the file; do not bypass warnings blindly.
 This is a per-user installation and normally does not require administrator
 privileges. The Start Menu includes HyperDL and Uninstall HyperDL; Windows
 Installed Apps also lists HyperDL.
-
-### Portable / ZIP version
-
-Releases include a portable ZIP (`HyperDL_<version>_win-x64_portable.zip`)
-built by the GitHub Release workflow from the same self-contained publish
-output. Extract it anywhere and run `HyperDL.exe`; no installation is
-required.
 
 ## First Launch
 

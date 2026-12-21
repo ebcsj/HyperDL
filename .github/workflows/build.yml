@@ -61,6 +61,7 @@ jobs:
             -p:PublishTrimmed=false `
             -o artifacts/publish/HyperDL
           Copy-Item -LiteralPath THIRD_PARTY_NOTICES.md -Destination artifacts/publish/HyperDL -Force
+          Copy-Item -LiteralPath THIRD_PARTY_NOTICES.zh-TW.md -Destination artifacts/publish/HyperDL -Force
 
       - name: Upload win-x64 app
         if: ${{ success() && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master' || github.event_name == 'workflow_dispatch') }}

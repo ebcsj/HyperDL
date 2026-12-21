@@ -63,7 +63,13 @@ public sealed class RetryPolicy
     {
         if (transient?.RetryAfter is { } retryAfter)
         {
-            return Clamp(retryAfter);
+            // Honor the server's Retry-After. Clamping it to the short
+            // exponential-backoff cap would keep retrying a 429/503 too early.
+            return retryAfter < TimeSpan.Zero
+                ? TimeSpan.Zero
+                : retryAfter > TimeSpan.FromMinutes(5)
+                    ? TimeSpan.FromMinutes(5)
+                    : retryAfter;
         }
 
         var exponent = Math.Clamp(attempt - 1, 0, 10);

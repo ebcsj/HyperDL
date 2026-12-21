@@ -19,6 +19,7 @@ public partial class App : Application
     private Mutex? _mutex;
     private bool _ownsMutex;
     private CancellationTokenSource? _ipcCancellation;
+    private Task? _pipeServerTask;
     private MainWindow? _window;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -27,8 +28,14 @@ public partial class App : Application
         RegisterGlobalExceptionHandlers();
 
         // Native-messaging host mode: Chrome launched HyperDL.exe over stdio.
-        // No window, no mutex — the process lives as long as the pipe does.
-        if (e.Args.Any(arg => arg.Equals("--native-host", StringComparison.OrdinalIgnoreCase)))
+        // Chrome passes the extension origin and a parent-window handle as
+        // arguments (it cannot pass "--native-host" through the manifest), so
+        // accept those as well or every native-messaging request would start a
+        // normal GUI instance and time out from Chrome's point of view.
+        if (e.Args.Any(arg =>
+                arg.Equals("--native-host", StringComparison.OrdinalIgnoreCase) ||
+                arg.StartsWith("chrome-extension://", StringComparison.OrdinalIgnoreCase) ||
+                arg.StartsWith("--parent-window=", StringComparison.OrdinalIgnoreCase)))
         {
             try
             {
@@ -54,8 +61,10 @@ public partial class App : Application
 
         // CLI command mode (--list, --pause-all, …): talk to the running
         // instance over the named pipe and print the JSON response.
+        // ParseCliCommand returns an empty command (never null) for a plain
+        // GUI launch, so gate on the command text instead of null.
         var cli = ParseCliCommand(e.Args);
-        if (cli.Command is not null)
+        if (cli.Command.Length > 0)
         {
             ConsoleOutput.Attach();
             var response = TrySendIpcCommand(cli);
@@ -69,7 +78,7 @@ public partial class App : Application
 
             // No running instance: importing URLs falls back to a normal
             // cold-start activation; pure control commands report offline.
-            if (cli.Command == "import" && cli.Urls.Count > 0)
+            if (cli.Command == "add" && cli.Urls.Count > 0)
             {
                 payload = string.Join(' ', cli.Urls);
             }
@@ -83,21 +92,28 @@ public partial class App : Application
             }
         }
 
-        var parsed = ActivationParser.Parse(payload);
+        // Preserve argv boundaries for real command lines; the joined payload
+        // is only used for the single-instance pipe (see RunPipeServerAsync).
+        var parsed = cli.Command == "add" && cli.Urls.Count > 0
+            ? ActivationParser.Parse(cli.Urls)
+            : ActivationParser.Parse(e.Args);
 
         var createdNew = false;
         _mutex = new Mutex(initiallyOwned: true, MutexName, out createdNew);
         _ownsMutex = createdNew;
         if (!createdNew)
         {
-            _ = ForwardToRunningInstanceAsync(
-                string.IsNullOrWhiteSpace(payload) ? ActivateMessage : payload);
+            // Wait for the pipe write before shutting down; a fire-and-forget
+            // task can be killed by Shutdown() and silently drop the URL.
+            ForwardToRunningInstanceAsync(
+                string.IsNullOrWhiteSpace(payload) ? ActivateMessage : payload)
+                .GetAwaiter().GetResult();
             Shutdown();
             return;
         }
 
         _ipcCancellation = new CancellationTokenSource();
-        _ = RunPipeServerAsync(_ipcCancellation.Token);
+        _pipeServerTask = RunPipeServerAsync(_ipcCancellation.Token);
 
         try
         {
@@ -171,6 +187,17 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _ipcCancellation?.Cancel();
+        // Let the pipe loop observe cancellation before disposing its token
+        // source; otherwise WaitForConnectionAsync may throw ObjectDisposed.
+        try
+        {
+            _pipeServerTask?.Wait(TimeSpan.FromSeconds(2));
+        }
+        catch
+        {
+            // Best effort during shutdown.
+        }
+
         _ipcCancellation?.Dispose();
         if (_ownsMutex)
         {
@@ -225,7 +252,10 @@ public partial class App : Application
                         // A missing file yields an empty import.
                     }
 
-                    return new CliCommand("import", urls);
+                    // The IPC handler understands "add"; using a different
+                    // command name made --import fail whenever an instance was
+                    // already running.
+                    return new CliCommand("add", urls);
                 }
             }
         }
@@ -252,7 +282,8 @@ public partial class App : Application
             client.Write(bytes, 0, bytes.Length);
             client.Flush();
             using var reader = new StreamReader(client, Encoding.UTF8);
-            return reader.ReadLine();
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            return reader.ReadLineAsync(timeout.Token).AsTask().GetAwaiter().GetResult();
         }
         catch
         {

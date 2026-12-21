@@ -28,16 +28,15 @@ Use this checklist for every public HyperDL release. Release tags must look like
 - [ ] Uninstall and confirm no application files are left behind.
 - [ ] Optionally run `scripts/test-installer.ps1`.
 
-## 4. Portable build and extension
+## 4. Chrome extension
 
-- [ ] Verify `artifacts\publish\HyperDL\HyperDL.exe` launches without the SDK installed.
 - [ ] Run `scripts/build-extension.ps1`.
 - [ ] Load the unpacked extension in Chrome/Edge and smoke-test it.
 - [ ] Confirm the extension zip contains the expected files and the manifest version is current.
 
 ## 5. Checksums
 
-- [ ] Confirm the Release workflow generated `SHA256SUMS.txt` for the installer and portable zip.
+- [ ] Confirm the Release workflow generated `SHA256SUMS.txt` for the installer and the Chrome extension zip.
 - [ ] Confirm `SHA256SUMS.txt` lists both assets with the exact release file names.
 - [ ] Re-verify the downloaded assets after publishing.
 
@@ -53,12 +52,12 @@ Use this checklist for every public HyperDL release. Release tags must look like
 - [ ] Draft release notes: highlights, fixes, breaking changes, upgrade notes, known issues.
 - [ ] Update `README.md`, `README.zh-TW.md`, and relevant `docs/` pages.
 - [ ] Update `THIRD_PARTY_NOTICES.md` if dependencies changed.
-- [ ] Verify the release will include the installer `.exe`, portable `.zip`, and `SHA256SUMS.txt`.
+- [ ] Verify the release will include the installer `.exe`, the Chrome extension `.zip`, and `SHA256SUMS.txt`.
 
 ## 8. Publish
 
 - [ ] Push the tag: `git tag vX.Y.Z` then `git push origin vX.Y.Z`.
 - [ ] Or manually run the `Release` workflow and provide the tag input.
 - [ ] Confirm the `Release` workflow succeeded.
-- [ ] Confirm the GitHub Release is public and has all three assets.
+- [ ] Confirm the GitHub Release is public and has all three assets (installer, Chrome extension zip, checksums).
 - [ ] Download the assets from the release page and re-check the checksums.

@@ -4,20 +4,20 @@ This guide explains how to download and install the HyperDL Windows x64 installe
 
 ## Download
 
-1. Download `HyperDL_1.4.1_Setup.exe` from the official GitHub Release assets.
+1. Download `HyperDL_1.4.2_Setup.exe` from the official GitHub Release assets.
 2. Make sure you download it only from the official GitHub Release page.
-3. Optional: download `HyperDL_<version>_win-x64_portable.zip` from the same release for a portable, no-install copy.
+3. For the browser integration, also download `HyperDL-Chrome.zip` from the same release (see `CHROME_EXTENSION.md`).
 
 ## Install
 
-1. Run `HyperDL_1.4.1_Setup.exe`.
+1. Run `HyperDL_1.4.2_Setup.exe`.
 2. Follow the installer setup instructions.
 3. By default, HyperDL will be installed for the current user to `%LocalAppData%\Programs\HyperDL`.
 4. You can choose to create a desktop shortcut during installation.
 
 ## Update an Existing Installation
 
-1. Download the latest versioned Setup, for example `HyperDL_1.4.1_Setup.exe`, from the GitHub Release.
+1. Download the latest versioned Setup, for example `HyperDL_1.4.2_Setup.exe`, from the GitHub Release.
 2. Run the installer. It will update your existing installation.
 3. Launch HyperDL after installation completes.
 
@@ -25,5 +25,5 @@ This guide explains how to download and install the HyperDL Windows x64 installe
 
 - HyperDL is Windows x64 only.
 - The installer is not code-signed. Windows SmartScreen may display a warning on first run.
-- Each release includes `SHA256SUMS.txt` with checksums for the installer and the portable ZIP; verify before running the installer.
+- Each release includes `SHA256SUMS.txt` with checksums for the installer and the Chrome extension ZIP; verify before running the installer.
 - HyperDL uses a per-user installation and does not require administrator privileges by default.

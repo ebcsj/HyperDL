@@ -59,6 +59,10 @@ if (-not (Test-Path -LiteralPath $executable -PathType Leaf)) {
 
 Copy-Item -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.md") `
     -Destination $publishOutput -Force
+# The English notices link to the Traditional Chinese version by relative
+# path; ship both so the installed copy is not a dead link.
+Copy-Item -LiteralPath (Join-Path $root "THIRD_PARTY_NOTICES.zh-TW.md") `
+    -Destination $publishOutput -Force
 
 Write-Output "Published HyperDL.exe: $executable"
 Write-Output "Publish directory: $publishOutput"

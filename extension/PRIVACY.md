@@ -1,6 +1,6 @@
 # HyperDL Chrome Extension Privacy Policy
 
-Effective date: October 26, 2026
+Effective date: November 27, 2026
 
 This privacy policy applies to the HyperDL Download Bridge browser extension.
 
@@ -27,10 +27,13 @@ content scripts.
 ## How URLs are used
 
 When you click **Download with HyperDL** or use the link context menu, the
-extension constructs a local `hyperdl://add` URL containing the link to
-download. It passes that URL to the operating system's registered HyperDL
-protocol handler. The URL goes only to the HyperDL app on your computer. The
-developer of the extension does not receive it.
+extension sends the link to the locally installed HyperDL app. It first tries
+Chrome/Edge native messaging (`com.ebcsj.hyperdl`), which delivers a small JSON
+message containing the URL and the chosen connection settings directly to that
+local app. If native messaging is unavailable, it falls back to a local
+`hyperdl://add` URL handled by the app's registered protocol handler. In both
+cases the URL goes only to the HyperDL app on your computer. The developer of
+the extension does not receive it.
 
 The extension does not store the URLs it sends. It keeps only the two settings
 described above.
@@ -53,6 +56,7 @@ extension. The developer does not have access to it.
 
 - `contextMenus` - Adds the "Download with HyperDL" link context menu.
 - `activeTab` - Allows the popup to read the current tab URL after you open it.
+- `nativeMessaging` - Sends the link to the local HyperDL native host when registered.
 - `storage` - Saves the extension settings.
 
 No host permissions or content-script access are requested.

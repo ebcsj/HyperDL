@@ -4,7 +4,39 @@ All notable changes to HyperDL. Formats follow the release notes shipped with
 each version; tags are published on the
 [GitHub Releases page](https://github.com/ebcsj/HyperDL/releases).
 
+## [1.4.2] - 2026-11-28
+
+### Fixed
+- The app could not open at all: a plain launch (double-click, protocol
+  activation) took the CLI-command branch because the gate checked
+  `cli.Command is not null` while `ParseCliCommand` always returns an empty
+  (never null) command. Every cold start printed "HyperDL is not running."
+  and shut down without ever showing the window. CLI mode is now detected by
+  the command text; `--list`/`--pause-all`/`--resume-all`/`--clear-completed`
+  and `--import` behave exactly as before.
+- An update flow failure no longer destroys a newer update's Ready state: a
+  stale failure (for update A) arrived after `Prepare()` had already swapped
+  in update B, silently wiping B's pending install.
+- A declined or cancelled update can no longer be launched: the consent
+  re-check and the installer launch now happen under the same lock, closing
+  the window in which a concurrent `Decline()`/`Cancel()` deleted the
+  installer while the launch was still about to run.
+- IPC `urls` arrays with non-string elements no longer reject the whole
+  request; the invalid items are skipped and the valid URLs are still added.
+- Rendering the job list no longer throws "TwoWay or OneWayToSource binding
+  cannot work on the read-only property 'Percentage'": the progress bar
+  bindings are explicitly one-way (RangeBase.Value is TwoWay by default), so
+  the startup error dialog is gone and progress bars render their values.
+- GitHub Release downloads now ship only the installer
+  (`HyperDL_<version>_Setup.exe`) and the Chrome extension ZIP
+  (`HyperDL-Chrome.zip`). The portable ZIP was discontinued and
+  `SHA256SUMS.txt` covers the two shipped assets.
+
 ## [1.4.1] - 2026-11-11
+
+> Final verification: 2026-11-27 (installer: 2026-11-28) — Release build 0 warnings
+> / 0 errors, 237/237 tests passed, Chrome extension ZIP validation passed,
+> Inno Setup 6.7.3 installer compile and static validation passed.
 
 ### Fixed
 - The updater now ignores `+<commit>` build metadata in the application version,
@@ -26,6 +58,15 @@ each version; tags are published on the
   rename is not repeated as a download attempt.
 - Native messaging validates Chrome/Edge extension IDs and carries the
   `confirm` setting through to the app.
+- The Chrome extension's link context menu now launches the `hyperdl://` fallback
+  when native messaging is unavailable; concurrent worker startup no longer
+  races context-menu creation.
+- The extension privacy notice now matches the manifest and actual behavior
+  (native messaging permission and local JSON handoff).
+- The status bar keeps its localized "Ready" text after switching languages;
+  settings import no longer applies the language twice.
+- CLI/IPC startup forwards and waits before exiting, recognizes native-host
+  arguments, preserves URL boundaries, and times out when the app is offline.
 
 ### Changed
 - Single-connection downloads are explicitly not pausable; cancel them instead.
@@ -33,6 +74,17 @@ each version; tags are published on the
   repeated on every startup; **Check for updates now** bypasses that marker.
 - The installer registers a single-instance mutex and removes Chrome/Edge native
   messaging registrations on uninstall.
+
+### Hardening (final pass, 2026-11-27)
+- Pause/cancel persistence, stale-run isolation, path reservation, `Retry-After`,
+  bandwidth-limit changes, and progress sampling no longer corrupt download state.
+- Update checks send GitHub API headers, tolerate malformed JSON/headers, accept
+  large pre-release numbers, restrict installer URLs to HTTPS GitHub releases,
+  enforce idle timeouts, clean up failed installs, and avoid consent races.
+- Storage layer tolerates corrupt database rows, validates window geometry,
+  supports FAT16/FAT 2 GiB file limits, and redacts sensitive URLs in logs.
+- Test infrastructure: runspace pool is actually attached to request handlers;
+  the test project declares WPF/Windows Forms framework references.
 
 ## [1.4.0] - 2026-11-02
 
