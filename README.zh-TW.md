@@ -139,7 +139,7 @@ Auto 數值只是目標，不是保證。必須確認伺服器支援 Range、檔
 
 ## 安裝
 
-請從最新的 GitHub Release 下載 `HyperDL_1.4.2_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
+請從最新的 GitHub Release 下載 `HyperDL_1.4.3_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
 即可更新。預設安裝路徑為：
 
 ```text
@@ -325,7 +325,7 @@ CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperD
 附加到 Release（下載僅提供安裝程式與 Chrome 擴充 ZIP）。
 原始碼 Repository 不提交產生的 `bin/`、`obj/` 或 `artifacts/` 目錄。
 
-請使用版本化 Setup（目前為 `HyperDL_1.4.2_Setup.exe`）更新既有安裝；v1.4.0
+請使用版本化 Setup（目前為 `HyperDL_1.4.3_Setup.exe`）更新既有安裝；v1.4.0
 使用者需手動安裝一次。
 
 ## 疑難排解

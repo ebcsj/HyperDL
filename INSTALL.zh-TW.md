@@ -4,20 +4,20 @@
 
 ## 下載
 
-1. 從官方 GitHub Release 的附件中下載 `HyperDL_1.4.2_Setup.exe`。
+1. 從官方 GitHub Release 的附件中下載 `HyperDL_1.4.3_Setup.exe`。
 2. 請務必只從官方 GitHub Release 頁面下載。
 3. 如需瀏覽器整合，可從同一個 Release 下載 `HyperDL-Chrome.zip`（參見 `CHROME_EXTENSION.zh-TW.md`）。
 
 ## 安裝
 
-1. 執行 `HyperDL_1.4.2_Setup.exe`。
+1. 執行 `HyperDL_1.4.3_Setup.exe`。
 2. 依照安裝程式畫面指示操作。
 3. 預設會以目前使用者安裝至 `%LocalAppData%\Programs\HyperDL`。
 4. 安裝過程中可選擇建立桌面捷徑。
 
 ## 更新既有安裝
 
-1. 從 GitHub Release 下載最新的版本化 Setup，例如 `HyperDL_1.4.2_Setup.exe`。
+1. 從 GitHub Release 下載最新的版本化 Setup，例如 `HyperDL_1.4.3_Setup.exe`。
 2. 執行安裝程式即可更新既有的 HyperDL 安裝。
 3. 安裝完成後即可啟動 HyperDL。
 

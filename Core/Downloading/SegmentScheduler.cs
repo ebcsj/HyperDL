@@ -206,18 +206,6 @@ internal sealed class SegmentScheduler
         }
     }
 
-    public int IncompleteCount
-    {
-        get
-        {
-            lock (_sync)
-            {
-                return _segments.Count(segment =>
-                    segment.Status != DownloadSegmentStatus.Completed);
-            }
-        }
-    }
-
     public int SegmentCount
     {
         get

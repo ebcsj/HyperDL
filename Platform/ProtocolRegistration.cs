@@ -37,37 +37,6 @@ public static class ProtocolRegistration
         command.SetValue(null, $"\"{executable}\" \"%1\"");
     }
 
-    public static bool IsRegistered()
-    {
-        using var command = Registry.CurrentUser.OpenSubKey($@"{SchemeKeyPath}\shell\open\command");
-        var value = command?.GetValue(null) as string;
-        var executable = Environment.ProcessPath;
-        if (string.IsNullOrWhiteSpace(value) || string.IsNullOrWhiteSpace(executable))
-        {
-            return false;
-        }
-
-        // Compare the actual command path, not an arbitrary substring.
-        var trimmed = value.TrimStart();
-        string commandPath;
-        if (trimmed.StartsWith('"'))
-        {
-            var end = trimmed.IndexOf('"', 1);
-            commandPath = end > 0 ? trimmed[1..end] : trimmed.Trim('"');
-        }
-        else
-        {
-            var end = trimmed.IndexOf(' ');
-            commandPath = end > 0 ? trimmed[..end] : trimmed;
-        }
-
-        return string.Equals(
-                   Path.GetFullPath(commandPath),
-                   Path.GetFullPath(executable),
-                   StringComparison.OrdinalIgnoreCase) &&
-               value.Contains("%1", StringComparison.Ordinal);
-    }
-
     private static readonly string[] NativeHostKeyPaths =
     [
         @"Software\Google\Chrome\NativeMessagingHosts\com.ebcsj.hyperdl",

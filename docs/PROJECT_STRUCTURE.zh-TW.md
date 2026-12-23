@@ -50,7 +50,7 @@ namespace 遷移。
 | `extension/` | Manifest V3 Chrome 擴充功能原始碼、README 與隱私權政策。 |
 | `docs/user-guides/` | 繁體中文及英文使用指南與疑難排解文件。 |
 | `ROADMAP.md` | 改進路線圖：各版本已完成範圍與候選待辦（繁體中文）。 |
-| `RELEASE_NOTES_v1.4.1.md` | 目前版本的 Release Notes（雙語）。 |
+| `RELEASE_NOTES_v1.4.2.md`、`RELEASE_NOTES_v1.4.3.md` | 近幾個版本的 Release Notes（雙語）；更早版本收錄於 `CHANGELOG.md`。 |
 | `docs/reference/` | 架構、協定、安全及未支援功能說明。 |
 | `docs/testing/` | 安裝及解除安裝人工測試清單。 |
 | `docs/images/` | 截圖指引及日後的應用程式截圖。 |

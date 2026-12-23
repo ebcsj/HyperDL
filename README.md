@@ -169,14 +169,14 @@ again after an unexpected termination.
 
 Download the latest release from the project's GitHub Releases page. The
 recommended file for most users is the versioned Setup
-(`HyperDL_1.4.2_Setup.exe`). To update an existing installation, download and
+(`HyperDL_1.4.3_Setup.exe`). To update an existing installation, download and
 run the latest Setup.
 
-1. Download `HyperDL_1.4.2_Setup.exe` from the project's GitHub Releases page.
+1. Download `HyperDL_1.4.3_Setup.exe` from the project's GitHub Releases page.
 2. Each release ships a `SHA256SUMS.txt` file. Calculate the local file hash in PowerShell and compare it to that trusted checksum:
 
    ```powershell
-   Get-FileHash .\HyperDL_1.4.2_Setup.exe -Algorithm SHA256
+   Get-FileHash .\HyperDL_1.4.3_Setup.exe -Algorithm SHA256
    ```
 
 3. Do not download the installer from an unknown third-party site. If no release checksum is provided, a locally calculated hash is not an independent verification source.
@@ -189,7 +189,7 @@ deciding whether to run the file; do not bypass warnings blindly.
 
 ### Using the installer
 
-1. Download `HyperDL_1.4.2_Setup.exe` from the official release.
+1. Download `HyperDL_1.4.3_Setup.exe` from the official release.
 2. Double-click the installer.
 3. Review the setup information and choose an install folder. The default is `%LOCALAPPDATA%\Programs\HyperDL`.
 4. Choose whether to create a desktop shortcut.

@@ -547,20 +547,22 @@
                                     Grid.ColumnSpan="3"
                                     Orientation="Horizontal"
                                     Margin="0,2,0,4">
+                            <!-- Run.Text is TwoWay by default in WPF, but every
+                                 source property here is read-only. -->
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12">
                                 <Run Text="{loc:Loc ConnectionsDetailLabel}" FontWeight="SemiBold" />
                                 <Run Text=": " />
-                                <Run Text="{Binding ActiveConnections}" />
+                                <Run Text="{Binding ActiveConnections, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
                                 <Run Text="{loc:Loc SegmentsLabel}" FontWeight="SemiBold" />
                                 <Run Text=": " />
-                                <Run Text="{Binding SegmentCount}" />
+                                <Run Text="{Binding SegmentCount, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
                                 <Run Text="{loc:Loc ColumnBuffer}" FontWeight="SemiBold" />
                                 <Run Text=": " />
-                                <Run Text="{Binding BufferModeText}" />
+                                <Run Text="{Binding BufferModeText, Mode=OneWay}" />
                             </TextBlock>
                             <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12"
                                        Margin="18,0,0,0"

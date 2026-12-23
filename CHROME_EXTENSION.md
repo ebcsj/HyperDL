@@ -3,7 +3,7 @@
 This guide explains how to download and load the HyperDL Chrome extension for
 browser integration with the HyperDL app.
 
-Extension version: **1.4.2**.
+Extension version: **1.4.3**.
 
 ## Download
 

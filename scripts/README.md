@@ -10,7 +10,7 @@ Checks that the csproj version, installer `AppVersion`, and extension manifest
 version agree. Pass a release tag to also require the tag to match:
 
 ```powershell
-.\scripts\verify-release.ps1 -Tag v1.4.1
+.\scripts\verify-release.ps1 -Tag v1.4.3
 ```
 
 CI runs this before restore/build.

@@ -4,6 +4,27 @@ All notable changes to HyperDL. Formats follow the release notes shipped with
 each version; tags are published on the
 [GitHub Releases page](https://github.com/ebcsj/HyperDL/releases).
 
+## [1.4.3] - 2026-11-30
+
+### Fixed
+- Selecting a download no longer throws "TwoWay or OneWayToSource binding
+  cannot operate on the read-only property 'ActiveConnections'" with the
+  unexpected-error dialog. The details panel renders its connections,
+  segments, and buffer values through `Run` elements, and `Run.Text` is TwoWay
+  by default in WPF, so the three bindings against read-only `DownloadJob`
+  properties are now explicitly one-way (same crash class as the v1.4.2
+  progress-bar fix; the job-list columns were already covered by the grid's
+  `IsReadOnly="True"`).
+
+### Removed
+- Dead code with zero verified references: `SegmentScheduler.IncompleteCount`
+  and `ProtocolRegistration.IsRegistered()`.
+
+### Housekeeping
+- Deleted stale untracked build residue (`.github/artifacts/`,
+  `installer/Output/`) and the superseded `RELEASE_NOTES_v1.4.1.md`; history
+  remains in this changelog. See `CLEANUP_REPORT_v1.4.3.md`.
+
 ## [1.4.2] - 2026-11-28
 
 ### Fixed

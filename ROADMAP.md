@@ -1,7 +1,7 @@
 # HyperDL 改進路線圖
 
-> 更新日期：2026-11-27
-> 目前版本：v1.4.1
+> 更新日期：2026-11-30
+> 目前版本：v1.4.3
 > 本檔案是版本狀態與後續工作的單一來源；未列入承諾範圍的項目不保證發布。
 
 ## 已完成
@@ -18,7 +18,7 @@
 - 深色主題、設定匯入／匯出、佇列拖曳排序。
 - GitHub Release 與 `SHA256SUMS.txt` 發布流程。
 
-### v1.4.1（本版）
+### v1.4.1
 - 修正 v1.4.0 更新器無法解析 `1.4.0+<commit>` 的問題。
 - 修正使用者選「不要更新」後，關閉程式仍執行安裝檔。
 - 拒絕更新時刪除安裝檔並記錄略過版本；支援「立即檢查更新」。
@@ -34,6 +34,21 @@
   CLI/IPC 啟動轉送、更新 API 標頭與同意競態、資料庫壞資料容錯、敏感 URL 遮罩。
 - 最終驗證：Release build 0 警告／0 錯誤、237/237 測試通過、extension ZIP 驗證通過、
   Inno Setup 6.7.3 安裝檔編譯與靜態檢查通過（2026-11-28）。
+
+### v1.4.2
+- 修正一般啟動誤入 CLI 分支導致程式完全無法開啟的問題；CLI 模式改以指令文字判定。
+- 修正更新流程失敗摧毀較新更新的 Ready 狀態；拒絕／取消更新與安裝檔啟動改於同一鎖下執行。
+- IPC `urls` 內含非字串元素時略過無效項目，不再整體拒絕。
+- 修正工作列表進度條對唯讀 `Percentage` 的 TwoWay 繫結當機（`RangeBase.Value` 預設 TwoWay）。
+- GitHub Release 下載限定安裝檔與 Chrome 擴充功能 ZIP。
+
+### v1.4.3（本版）
+- 修正選取下載時「TwoWay 或 OneWayToSource 繫結無法在唯讀屬性 'ActiveConnections'
+  上運作」的未預期錯誤對話框：詳情面板以 `Run` 呈現連線數／分段／緩衝值，
+  `Run.Text` 自 .NET 4 起預設 TwoWay，三個繫結皆改為明確單向
+  （與 v1.4.2 進度條修正同類；工作列表欄位已受 `IsReadOnly="True"` 保護）。
+- 移除零引用死碼：`SegmentScheduler.IncompleteCount`、`ProtocolRegistration.IsRegistered()`。
+- 清理過期本機建置殘留與舊版 Release Notes；詳見 `CLEANUP_REPORT_v1.4.3.md`。
 
 ## v1.5 候選（未承諾）
 

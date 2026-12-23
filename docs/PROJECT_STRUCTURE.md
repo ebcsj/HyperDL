@@ -52,7 +52,7 @@ the entire `HyperDL.Tests/` tree from its own compile items.
 | `extension/` | Manifest V3 Chrome extension source, README, and privacy policy. |
 | `docs/user-guides/` | User guides and troubleshooting in Traditional Chinese and English. |
 | `ROADMAP.md` | Improvement roadmap: shipped scope per version and candidate backlog (Traditional Chinese). |
-| `RELEASE_NOTES_v1.4.1.md` | Release notes for the current version (bilingual). |
+| `RELEASE_NOTES_v1.4.2.md`, `RELEASE_NOTES_v1.4.3.md` | Release notes for recent versions (bilingual); older versions live in `CHANGELOG.md`. |
 | `docs/reference/` | Architecture reference notes, protocol support, security notes, and unsupported-feature boundaries. |
 | `docs/testing/` | Manual installation and uninstall checklist. |
 | `docs/images/` | Screenshot guidance and future application screenshots. |
