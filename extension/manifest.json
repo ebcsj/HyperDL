@@ -1,20 +1,23 @@
 {
   "manifest_version": 3,
-  "name": "HyperDL Download Bridge",
+  "name": "__MSG_extName__",
   "short_name": "HyperDL",
-  "version": "1.4.3",
-  "description": "Send direct HTTP/HTTPS download links to the HyperDL desktop download manager.",
+  "version": "1.5.0",
+  "default_locale": "en",
+  "description": "__MSG_extDescription__",
   "permissions": [
     "activeTab",
     "contextMenus",
     "storage",
-    "nativeMessaging"
+    "nativeMessaging",
+    "downloads",
+    "notifications"
   ],
   "background": {
     "service_worker": "background.js"
   },
   "action": {
-    "default_title": "Download with HyperDL",
+    "default_title": "__MSG_menuTitle__",
     "default_popup": "popup.html",
     "default_icon": {
       "16": "icons/icon16.png",

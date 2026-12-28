@@ -14,6 +14,9 @@
 - 下載歷史儲存於使用者本機應用程式資料目錄。
 - 剪貼簿網址監看為 opt-in 且預設關閉；啟用後僅偵測直接 HTTP/HTTPS 網址並填入
   本機介面，剪貼簿內容不會離開本機。
+- Chrome 擴充功能「自動接管瀏覽器下載」為 opt-in 且預設關閉；啟用後僅將直接
+  HTTP/HTTPS 網址與可選建議檔名（basename）送往本機 `com.ebcsj.hyperdl` 原生
+  訊息主機，不會擷取或轉傳瀏覽器 Cookie 或標頭。
 - 更新資訊與 installer 透過 HTTPS 從專案 GitHub Release 取得；installer 會以
   release 的 `SHA256SUMS.txt` 驗證 checksum，且只在使用者明確確認後啟動。
 

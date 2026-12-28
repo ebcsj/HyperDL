@@ -17,6 +17,10 @@
 - Clipboard URL monitoring is opt-in and disabled by default; when enabled,
   only direct HTTP/HTTPS URLs are detected and placed in the local UI — no
   clipboard content leaves the machine.
+- Chrome extension download auto-takeover is opt-in and disabled by default;
+  when enabled, only direct HTTP/HTTPS URLs and optional suggested basenames
+  are sent to the local `com.ebcsj.hyperdl` native host — no browser cookies or
+  headers are collected or forwarded.
 - Update metadata and installers are fetched from the project's GitHub release
   over HTTPS. The installer is checksum-verified against the release's
   `SHA256SUMS.txt` and is only launched after an explicit user confirmation.

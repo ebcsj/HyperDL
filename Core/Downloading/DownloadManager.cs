@@ -124,6 +124,11 @@ public sealed class DownloadManager : IAsyncDisposable
                 entry.RequestedConnections,
                 entry.BufferMode,
                 entry.Id);
+            if (!string.IsNullOrWhiteSpace(entry.FileName) &&
+                !string.Equals(entry.FileName, FileNameSanitizer.GetFileNameFromUri(entry.Url), StringComparison.Ordinal))
+            {
+                job.SuggestedFileName = entry.FileName;
+            }
             if (entry.StartAfter is { } startAfter)
             {
                 job.SetSchedule(startAfter);
@@ -171,9 +176,12 @@ public sealed class DownloadManager : IAsyncDisposable
             invalid));
     }
 
-    public bool AddUrl(Uri uri) => AddUrl(uri, requestedConnections: null);
+    public bool AddUrl(Uri uri) => AddUrl(uri, requestedConnections: null, suggestedFileName: null);
 
-    public bool AddUrl(Uri uri, int? requestedConnections)
+    public bool AddUrl(Uri uri, int? requestedConnections) =>
+        AddUrl(uri, requestedConnections, suggestedFileName: null);
+
+    public bool AddUrl(Uri uri, int? requestedConnections, string? suggestedFileName)
     {
         ArgumentNullException.ThrowIfNull(uri);
         if (!DownloadUrlValidator.IsSupported(uri))
@@ -194,12 +202,18 @@ public sealed class DownloadManager : IAsyncDisposable
                 "Connections must be Auto, 1, 2, 4, 8, 16, 32, or 64.");
         }
 
-        var metadata = CreateQueuedMetadata(uri, null);
+        var sanitizedSuggested = string.IsNullOrWhiteSpace(suggestedFileName)
+            ? null
+            : FileNameSanitizer.Sanitize(suggestedFileName);
+        var metadata = CreateQueuedMetadata(uri, sanitizedSuggested);
         var job = new DownloadJob(
             metadata,
             null,
             connections,
-            _settings.BufferMode);
+            _settings.BufferMode)
+        {
+            SuggestedFileName = sanitizedSuggested
+        };
         AddJob(job);
         PersistPending(job);
         StartJob(job);
@@ -495,6 +509,7 @@ public sealed class DownloadManager : IAsyncDisposable
         await FlushPendingWritesAsync().ConfigureAwait(false);
         RunOnUi(() =>
         {
+            job.SuggestedFileName = null;
             job.ApplyMetadata(CreateQueuedMetadata(uri, null));
             job.ClearError();
             job.SetStatus(DownloadSessionStatus.Waiting);
@@ -733,6 +748,10 @@ public sealed class DownloadManager : IAsyncDisposable
             var sourceUri = job.Metadata.OriginalUri ?? job.Metadata.FinalUri;
             var metadata = await _probe.ProbeAsync(sourceUri, cancellationToken)
                 .ConfigureAwait(false);
+            if (!string.IsNullOrWhiteSpace(job.SuggestedFileName))
+            {
+                metadata = metadata with { FileName = job.SuggestedFileName };
+            }
 
             var session = job.Session;
             if (session is null)

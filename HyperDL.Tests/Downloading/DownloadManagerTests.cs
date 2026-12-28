@@ -51,6 +51,27 @@ public class DownloadManagerTests : IDisposable
     }
 
     [Fact]
+    public async Task AddUrl_WithSuggestedFileName_PreservesFileNameAfterProbe()
+    {
+        await using var manager = CreateManager(out var handler);
+        handler.Files["/download"] = FileBytes;
+
+        Assert.True(manager.AddUrl(
+            new Uri("https://unit.test/download?token=signed-123"),
+            requestedConnections: null,
+            suggestedFileName: "ubuntu-24.04.iso"));
+        var job = manager.Jobs.Single();
+        await job.RunTask!;
+
+        Assert.Equal(DownloadSessionStatus.Completed, job.Status);
+        Assert.Equal("ubuntu-24.04.iso", job.FileName);
+        var target = Path.Combine(_directory, "ubuntu-24.04.iso");
+        Assert.Equal(target, job.TargetPath);
+        Assert.True(File.Exists(target));
+        Assert.Equal(FileBytes, await File.ReadAllBytesAsync(target));
+    }
+
+    [Fact]
     public async Task AddUrl_SingleConnectionCompletionDoesNotReappearAfterRestart()
     {
         var manager = CreateManager(out var handler);

@@ -88,7 +88,12 @@ path.
 
 ## Shell integration
 
-- The window minimizes and closes into the notification tray when
+- The UI supports three-state theming (`System`, `Light`, `Dark`) via
+  `ThemeManager`, `Themes/Light.xaml`, `Themes/Dark.xaml`, and
+  `Themes/Controls.xaml`, listening to live Windows `AppsUseLightTheme`
+  changes and rendering modal prompts through `ThemedDialog`.
+- The main window exposes Windows taskbar progress (`TaskbarItemInfo`),
+  drag-and-drop HTTP/HTTPS URL adding, and hides into the notification tray when
   `MinimizeToTray` is enabled (the default); the tray menu restores the
   window and offers pause all, resume all, and a real exit.
 - Job completion and failure raise tray balloon notifications when
@@ -98,10 +103,13 @@ path.
   clipboard content leaves the machine.
 - When `ShutdownWhenComplete` is enabled and every queued download has
   finished, HyperDL asks for confirmation before shutting Windows down.
-- The Chrome extension can use the `hyperdl://` protocol or native messaging.
-  Native host registration validates the browser extension ID and writes a
-  manifest for Chrome and Edge. The extension only hands over direct
-  HTTP/HTTPS URLs.
+- The Chrome extension supports EN/zh-TW UI, native-messaging ping checks,
+  `hyperdl://` fallback for manual sends, and opt-in browser download
+  auto-takeover (`chrome.downloads.onCreated` over native messaging only,
+  resuming Chrome's download on failure). Optional `filename` / `name` values
+  are preserved past `HttpProbe`; native host registration validates the
+  extension ID and writes a manifest for Chrome and Edge. The extension only
+  hands over direct HTTP/HTTPS URLs.
 
 ## Updates
 

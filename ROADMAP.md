@@ -1,7 +1,7 @@
 # HyperDL 改進路線圖
 
-> 更新日期：2026-11-30
-> 目前版本：v1.4.3
+> 更新日期：2026-12-04
+> 目前版本：v1.5.0
 > 本檔案是版本狀態與後續工作的單一來源；未列入承諾範圍的項目不保證發布。
 
 ## 已完成
@@ -42,7 +42,7 @@
 - 修正工作列表進度條對唯讀 `Percentage` 的 TwoWay 繫結當機（`RangeBase.Value` 預設 TwoWay）。
 - GitHub Release 下載限定安裝檔與 Chrome 擴充功能 ZIP。
 
-### v1.4.3（本版）
+### v1.4.3
 - 修正選取下載時「TwoWay 或 OneWayToSource 繫結無法在唯讀屬性 'ActiveConnections'
   上運作」的未預期錯誤對話框：詳情面板以 `Run` 呈現連線數／分段／緩衝值，
   `Run.Text` 自 .NET 4 起預設 TwoWay，三個繫結皆改為明確單向
@@ -50,13 +50,17 @@
 - 移除零引用死碼：`SegmentScheduler.IncompleteCount`、`ProtocolRegistration.IsRegistered()`。
 - 清理過期本機建置殘留與舊版 Release Notes；詳見 `CLEANUP_REPORT_v1.4.3.md`。
 
-## v1.5 候選（未承諾）
+### v1.5.0（本版）
+- 桌面端 UI 全面改版與完整主題系統（41 個亮／暗主題畫刷、`Themes/Controls.xaml`、三態主題切換、工作列進度、`ThemedDialog`、工具列與右鍵選單圖示）。
+- Chrome 擴充功能 UI 翻新（EN / zh-TW 手動語系切換、原生訊息連線測試與狀態燈、可編輯網址、最近傳送記錄）。
+- Chrome 擴充功能新增「自動接管瀏覽器下載」（預設關閉，僅走原生訊息並在失敗時自動 `resume`）與建議檔名合約傳遞（已知限制：目前不轉傳 Cookie/Referer）。
+
+## 後續候選（未承諾）
 
 - 資料庫 schema v4：單連線完成歷史、SHA-256、錯誤、佇列順序、使用者暫停狀態。
 - 真正的佇列排程器：拖曳排序影響下一個開始的工作，且順序持久化。
 - Hash 不佔用下載並行 slot；checkpoint 批次化。
-- 完整深色主題（ComboBox、ContextMenu、ScrollBar、對話框）與無障礙改善。
-- Chrome/Edge popup 全面 native-first、共享正規化邏輯。
+- 下載引擎 Cookie / Referer 標頭支援。
 - .NET 10 LTS 升級（目前 .NET 8 已到支援終止點）。
 - MainWindow 服務化／MVVM 漸進重構。
 - CLI `--version`、`--help`、穩定 JSON schema 與錯誤 exit code。

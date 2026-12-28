@@ -82,6 +82,14 @@ v1.4.0 的版本解析器會拒絕 .NET SDK 附加在版本字串中的 `+<commi
 3. 到 `chrome://extensions` 重新載入擴充功能。若交付仍退回 `hyperdl://`
    協定確認框，代表主機註冊不存在或 ID 不符；協定後備永遠可用。
 
+## Chrome 自動接管退回瀏覽器下載，或在 HyperDL 失敗
+
+- 若下載交回給 Chrome 繼續而非由 HyperDL 接手，請確認 HyperDL 正在執行，且擴充功能選項頁的
+  **測試連線**成功。自動接管只透過原生訊息傳送，無法連線桌面程式時會自動恢復 Chrome 下載。
+- 若 Chrome 下載列顯示已取消（並跳出接管通知），但 HyperDL 端下載失敗，該連結通常需要登入
+  Cookie 或來源頁 `Referer` 標頭（`DownloadEngine` 目前固定 `UseCookies = false`）。請改回
+  Chrome 手動重試下載。
+
 ## CLI 指令沒有輸出
 
 CLI 指令需要執行中的 HyperDL 執行個體（透過本機 pipe 通訊），並需有主控台

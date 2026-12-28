@@ -3,7 +3,7 @@
 This guide explains how to download and load the HyperDL Chrome extension for
 browser integration with the HyperDL app.
 
-Extension version: **1.4.3**.
+Extension version: **1.5.0**.
 
 ## Download
 
@@ -21,11 +21,31 @@ Extension version: **1.4.3**.
 ## Usage
 
 1. Make sure HyperDL is installed and running.
-2. Click the HyperDL extension icon to send supported download links to HyperDL.
+2. Click the HyperDL extension icon to review/edit the URL, check desktop-app connectivity, view recent sends, and send supported download links to HyperDL.
 3. If native messaging is configured, the extension sends the link directly
    through the local native host. Otherwise it falls back to the `hyperdl://`
    protocol and Windows may ask for confirmation.
 4. Confirm the download in HyperDL if the app asks for confirmation.
+
+## Auto-takeover browser downloads (opt-in)
+
+When enabled, the extension automatically intercepts HTTP/HTTPS downloads started in Chrome and hands them to HyperDL instead of downloading through Chrome.
+
+### How to enable
+
+1. Set up **Native messaging** below and verify the connection test succeeds.
+2. Open the extension's **Settings** page (or click the **Auto-takeover Chrome downloads** quick toggle in the popup) and enable **Auto-takeover browser downloads**.
+
+### How it works
+
+1. When you click a download link in Chrome (`chrome.downloads.onCreated`), if auto-takeover is enabled and the URL is `http://` or `https://` (`blob:` and `data:` are excluded), the extension pauses Chrome's download immediately.
+2. It forwards `{type: "add", url, connections, confirm, filename}` over native messaging (`com.ebcsj.hyperdl`) only — it never falls back to `hyperdl://` during auto-takeover.
+3. When HyperDL accepts the download (`ok: true`), Chrome's copy is cancelled and an optional desktop notification explains why Chrome's download bar briefly shows **Cancelled**.
+4. If HyperDL is not running or native messaging is unavailable, Chrome's download is resumed automatically so your download is never lost.
+
+### Known limitations
+
+- HyperDL's download engine currently does not forward browser cookies or `Referer` headers (`UseCookies = false`). Downloads from sites that require a login session or anti-hotlink checks may fail in HyperDL and must be retried in Chrome.
 
 ## Native messaging setup (recommended)
 

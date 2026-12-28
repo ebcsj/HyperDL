@@ -42,3 +42,16 @@ public sealed class NullToCollapsedConverter : IValueConverter
         object? parameter,
         CultureInfo culture) => throw new NotSupportedException();
 }
+
+/// <summary>True when the bound value is null; used for indeterminate progress bars.</summary>
+public sealed class NullToBoolConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture) =>
+        value is null;
+
+    public object ConvertBack(
+        object? value,
+        Type targetType,
+        object? parameter,
+        CultureInfo culture) => throw new NotSupportedException();
+}

@@ -5,8 +5,10 @@
 實際解除安裝程式；開始功能表的解除安裝捷徑使用 `{uninstallexe}` 常數，不會重新命名產生的
 執行檔。
 
-安裝程式沒有定義解除安裝時刪除資料的區段。一般解除安裝會保留使用者下載內容、安裝目錄以外
-的 `.part` 檔案，以及 `%LOCALAPPDATA%\HyperDL` 中的設定與下載歷史。
+安裝程式僅針對本機原生訊息主機 manifest（`%LOCALAPPDATA%\HyperDL\com.ebcsj.hyperdl.json`）
+定義 `[UninstallDelete]`，並在解除安裝時清除 `HKCU` 下的 `hyperdl://` 與 Chrome/Edge
+native messaging 機碼。一般解除安裝會保留使用者下載內容、安裝目錄以外的 `.part`
+檔案，以及 `%LOCALAPPDATA%\HyperDL` 中的設定與下載歷史。
 
 安裝程式也會在 `HKCU\Software\Classes\hyperdl` 註冊 `hyperdl://` 協定，讓 Chrome
 擴充功能能把連結交給應用程式。

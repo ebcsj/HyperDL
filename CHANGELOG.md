@@ -4,6 +4,22 @@ All notable changes to HyperDL. Formats follow the release notes shipped with
 each version; tags are published on the
 [GitHub Releases page](https://github.com/ebcsj/HyperDL/releases).
 
+## [1.5.0] - 2026-12-04
+
+### Added
+- **Full Light / Dark / System theme overhaul**:
+  - Expanded `Themes/Light.xaml` and `Themes/Dark.xaml` to 41 aligned brush tokens and moved shared control templates into `Themes/Controls.xaml` (covering `ComboBox`, `CheckBox`, `ContextMenu`, `ScrollBar`, `DataGrid`, `ToolTip`, `Separator`, and indeterminate `ProgressBar`).
+  - Added `ThemeManager` with three-state theme selection (`System`, `Light`, `Dark`), live Windows `AppsUseLightTheme` change listening, and a header quick-toggle button (retaining legacy `DarkMode` migration).
+  - Replaced `MessageBox.Show` dialogs across the main shell with `ThemedDialog`, added Segoe MDL2 glyphs to toolbar buttons and context menu items, rounded status chips with warning indicators on failed/recoverable rows, search watermark + clear button, Windows taskbar progress (`TaskbarItemInfo`), and grouped sections with fade-in animation in the settings overlay.
+- **Chrome extension UI refresh & i18n**:
+  - Added `_locales/en` and `_locales/zh_TW` dictionaries plus `i18n.js` with manual language override (`auto` / `en` / `zh-TW`), live native-host ping (`{type: "ping"}`), editable popup URL box, and local recent-sends history (`chrome.storage.local`).
+- **Chrome auto-takeover browser downloads (opt-in)**:
+  - Added `downloads` and `notifications` permissions, `autoTakeover` (default `false`) and `notifyOnTakeover` (default `true`) settings, quick toggle in the popup, and `chrome.downloads.onCreated` interception via native messaging only (resuming Chrome's download automatically if HyperDL is unavailable).
+  - Extended native-messaging (`filename`) and `hyperdl://add` (`name`) contracts through `App.xaml.cs`, `ActivationParser`, `MainWindow`, and `DownloadManager.AddUrl` so Chrome's suggested filename is preserved after HTTP probing.
+
+### Known Limitations
+- Auto-takeover does not forward browser cookies or `Referer` headers (`UseCookies = false` in `DownloadEngine`); login-gated or anti-hotlink downloads may fail in HyperDL and require retrying in Chrome.
+
 ## [1.4.3] - 2026-11-30
 
 ### Fixed

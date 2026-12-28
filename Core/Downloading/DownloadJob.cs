@@ -29,6 +29,7 @@ public sealed class DownloadJob : INotifyPropertyChanged
     private string? _actualSha256;
     private DateTime? _startAfter;
     private IReadOnlyList<DownloadSegmentProgress>? _segmentsSnapshot;
+    private string? _suggestedFileName;
     private bool _removed;
 
     public DownloadJob(
@@ -401,6 +402,24 @@ public sealed class DownloadJob : INotifyPropertyChanged
             lock (_sync)
             {
                 _removed = value;
+            }
+        }
+    }
+
+    internal string? SuggestedFileName
+    {
+        get
+        {
+            lock (_sync)
+            {
+                return _suggestedFileName;
+            }
+        }
+        set
+        {
+            lock (_sync)
+            {
+                _suggestedFileName = value;
             }
         }
     }

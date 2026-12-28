@@ -1,0 +1,104 @@
+{
+  "extName": { "message": "HyperDL Download Bridge" },
+  "extDescription": {
+    "message": "Send direct HTTP/HTTPS download links to the HyperDL desktop download manager."
+  },
+  "menuTitle": { "message": "Download with HyperDL" },
+  "popupSubtitle": { "message": "Send a link to the desktop app" },
+  "urlLabel": { "message": "Download URL" },
+  "connectionsLabel": { "message": "Connections" },
+  "connectionsHint": {
+    "message": "Auto lets HyperDL choose a value. More connections can be faster, but some servers limit them."
+  },
+  "sendButton": { "message": "Download with HyperDL" },
+  "settings": { "message": "Settings" },
+  "statusSending": { "message": "Sending to HyperDL…" },
+  "statusSent": { "message": "Sent to HyperDL." },
+  "statusProtocolFallback": {
+    "message": "Opening HyperDL... If nothing happens, make sure HyperDL is installed and the hyperdl:// protocol is registered."
+  },
+  "errorInvalidUrl": { "message": "Enter a valid http:// or https:// download URL." },
+  "errorNotHttp": {
+    "message": "HyperDL can only receive http:// and https:// links. This page cannot be sent."
+  },
+  "errorUrlUnavailable": {
+    "message": "This page's address is not available to the extension. Open a normal http:// or https:// page and try again."
+  },
+  "warningNotDirect": {
+    "message": "This looks like a web page, not a direct file link. HyperDL only supports direct HTTP/HTTPS file links. You can still send it, but the download may fail."
+  },
+  "auto": { "message": "Auto" },
+  "statusConnected": { "message": "Connected to HyperDL" },
+  "statusDisconnected": {
+    "message": "HyperDL not detected — sends will use the hyperdl:// protocol"
+  },
+  "statusChecking": { "message": "Checking HyperDL…" },
+  "recentTitle": { "message": "Recent sends" },
+  "recentEmpty": { "message": "Nothing sent yet." },
+  "clearRecent": { "message": "Clear" },
+  "langAuto": { "message": "Browser default" },
+  "langEn": { "message": "English" },
+  "langZh": { "message": "繁體中文（台灣）" },
+  "languageLabel": { "message": "Language" },
+  "languageHint": {
+    "message": "Applies to the popup and options pages. The browser-locale default follows Chrome's language."
+  },
+  "optionsTitle": { "message": "HyperDL Settings" },
+  "optionsSubtitle": { "message": "Defaults for links sent from this browser" },
+  "defaultConnections": { "message": "Default connections" },
+  "confirmInApp": {
+    "message": "Show a confirmation in HyperDL before starting a download"
+  },
+  "confirmHint": {
+    "message": "When enabled, the app asks for confirmation before the download is added. Disable this only if you trust the links you send."
+  },
+  "autoTakeoverLabel": {
+    "message": "Auto-takeover browser downloads"
+  },
+  "autoTakeoverShort": {
+    "message": "Auto-takeover Chrome downloads"
+  },
+  "autoTakeoverHint": {
+    "message": "Intercepts all HTTP/HTTPS downloads in Chrome and hands them to HyperDL. Requires HyperDL running with Native messaging enabled; if unavailable, Chrome resumes the download normally."
+  },
+  "notifyOnTakeoverLabel": {
+    "message": "Show notification when a download is taken over"
+  },
+  "notifyOnTakeoverHint": {
+    "message": "Explains why Chrome briefly marks the intercepted download as cancelled after HyperDL takes over."
+  },
+  "takeoverNotifyTitle": {
+    "message": "Download handed off to HyperDL"
+  },
+  "takeoverNotifyMessage": {
+    "message": "\"$FILE$\" was taken over by HyperDL (Chrome's copy was cancelled).",
+    "placeholders": { "file": { "content": "$1" } }
+  },
+  "takeoverNotifyMessageGeneric": {
+    "message": "The download was taken over by HyperDL (Chrome's copy was cancelled)."
+  },
+  "connectionTestLabel": { "message": "Desktop app" },
+  "connectionTestHint": {
+    "message": "Sends a lightweight ping to the HyperDL app installed on this computer. One-click handoff needs native messaging and the app running."
+  },
+  "testConnection": { "message": "Test connection" },
+  "testOkFormat": { "message": "HyperDL is connected ($VERSION$).", "placeholders": { "version": { "content": "$1" } } },
+  "testFailed": { "message": "HyperDL is not running or native messaging is not registered." },
+  "save": { "message": "Save settings" },
+  "reset": { "message": "Reset to defaults" },
+  "saved": { "message": "Settings saved. New downloads will use these defaults." },
+  "saveFailed": {
+    "message": "Could not save settings. Chrome sync storage may be unavailable."
+  },
+  "loadFailed": { "message": "Could not read saved settings. Defaults are shown." },
+  "versionLabel": { "message": "Version" },
+  "extensionIdLabel": { "message": "Extension ID" },
+  "idHint": {
+    "message": "Paste this ID into HyperDL Settings (Native messaging) to enable one-click handoff without the external-protocol prompt."
+  },
+  "integrationLabel": { "message": "Integration" },
+  "integrationValue": { "message": "hyperdl:// protocol + native messaging" },
+  "privacyHint": {
+    "message": "This extension sends links only to the HyperDL app installed on this computer. It does not collect or transmit browsing data."
+  }
+}

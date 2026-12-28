@@ -105,6 +105,17 @@ downloading yet.
    to the `hyperdl://` protocol prompt, the host registration is missing or
    the ID does not match; the protocol fallback always works.
 
+## Chrome auto-takeover resumes Chrome or fails in HyperDL
+
+- If Chrome resumes its own download instead of handing it to HyperDL, verify
+  HyperDL is running and the extension options page **Test connection**
+  succeeds. Auto-takeover uses native messaging only and safely resumes Chrome
+  whenever the desktop app is unreachable.
+- If Chrome cancels the download (with a takeover notification) and HyperDL
+  reports a failure, the link likely requires login cookies or a `Referer`
+  header (`UseCookies = false` in `DownloadEngine`). Retry that download in
+  Chrome instead.
+
 ## CLI commands print nothing
 
 CLI commands require a running HyperDL instance (they communicate over the

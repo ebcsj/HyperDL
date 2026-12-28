@@ -55,7 +55,8 @@ public partial class App : Application
 
         var settings = LoadSettings(out var settingsError);
         LocalizationManager.Instance.Apply(settings.Language);
-        ApplyTheme(settings.DarkMode);
+        ThemeManager.Apply(settings.ThemeMode);
+        ThemeManager.ListenForSystemTheme();
 
         var payload = string.Join(' ', e.Args);
 
@@ -125,7 +126,7 @@ public partial class App : Application
             _window.Show();
             if (!string.IsNullOrWhiteSpace(parsed.InvalidText))
             {
-                MessageBox.Show(
+                ThemedDialog.Show(
                     _window,
                     LocalizationManager.GetString("InvalidUrlMessage"),
                     LocalizationManager.GetString("InvalidUrlTitle"),
@@ -460,6 +461,13 @@ public partial class App : Application
                     query.Add($"confirm={parsedConfirm}");
                 }
 
+                if (document.RootElement.TryGetProperty("filename", out var filenameElement) &&
+                    filenameElement.ValueKind == JsonValueKind.String &&
+                    filenameElement.GetString()?.Trim() is { Length: > 0 and <= 260 } parsedFilename)
+                {
+                    query.Add($"name={Uri.EscapeDataString(parsedFilename)}");
+                }
+
                 var payload = "hyperdl://add?" + string.Join('&', query);
                 var forwarded = await ForwardToRunningInstanceAsync(payload).ConfigureAwait(false);
                 return forwarded
@@ -472,23 +480,6 @@ public partial class App : Application
         catch (Exception exception)
         {
             return JsonSerializer.Serialize(new { ok = false, error = exception.Message });
-        }
-    }
-
-    public static void ApplyTheme(bool dark)
-    {
-        try
-        {
-            var source = new Uri(
-                $"Themes/{(dark ? "Dark" : "Light")}.xaml",
-                UriKind.Relative);
-            var dictionary = new ResourceDictionary { Source = source };
-            Application.Current.Resources.MergedDictionaries.Clear();
-            Application.Current.Resources.MergedDictionaries.Add(dictionary);
-        }
-        catch (Exception exception)
-        {
-            DiagnosticsLog.Error("Theme could not be loaded", exception);
         }
     }
 

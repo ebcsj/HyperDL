@@ -11,6 +11,13 @@ public enum AppLanguage
     TraditionalChinese
 }
 
+public enum ThemeMode
+{
+    System,
+    Light,
+    Dark
+}
+
 public sealed record HyperDLSettings
 {
     public string DownloadDirectory { get; init; } = Path.Combine(
@@ -37,6 +44,12 @@ public sealed record HyperDLSettings
     public bool NativeMessagingEnabled { get; init; }
     public string ExtensionId { get; init; } = string.Empty;
     public bool DarkMode { get; init; }
+
+    /// <summary>
+    /// Three-state theme selection. DarkMode above is kept as a legacy field so
+    /// older settings.json files keep a sane value after downgrade.
+    /// </summary>
+    public ThemeMode ThemeMode { get; init; } = ThemeMode.System;
     public bool LegalUseAcknowledged { get; init; }
     public double WindowWidth { get; init; } = 1080;
     public double WindowHeight { get; init; } = 760;
@@ -84,6 +97,7 @@ public static class UserSettingsStore
         var json = File.ReadAllText(path);
         using var document = JsonDocument.Parse(json);
         var hasBufferMode = document.RootElement.TryGetProperty(nameof(HyperDLSettings.BufferMode), out _);
+        var hasThemeMode = document.RootElement.TryGetProperty(nameof(HyperDLSettings.ThemeMode), out _);
         var settings = JsonSerializer.Deserialize<HyperDLSettings>(json, JsonOptions);
         if (settings is null)
         {
@@ -93,6 +107,12 @@ public static class UserSettingsStore
         if (!hasBufferMode && settings.LowRamMode)
         {
             settings = settings with { BufferMode = BufferMode.LowRam };
+        }
+
+        if (!hasThemeMode && settings.DarkMode)
+        {
+            // Settings written before ThemeMode existed: keep the explicit dark choice.
+            settings = settings with { ThemeMode = ThemeMode.Dark };
         }
 
         Validate(settings);
@@ -114,6 +134,7 @@ public static class UserSettingsStore
             settings.MaxConnectionsPerHost is < 0 or > DownloadEngine.MaximumSegmentCount ||
             settings.SpeedLimitKBps is < 0 or > 1_000_000 ||
             !Enum.IsDefined(settings.BufferMode) ||
+            !Enum.IsDefined(settings.ThemeMode) ||
             !Enum.IsDefined(settings.Language) ||
             settings.ColumnWidths is null ||
             settings.ColumnWidths.Any(pair =>

@@ -291,6 +291,18 @@ public static class StringTables
         ["UpdatePostponed"] = "Update postponed. The downloaded installer was deleted.",
         ["NativeMessagingRegisterFailedFormat"] = "Could not register native messaging:\n{0}",
         ["ExtensionIdInvalidMessage"] = "Enter the 32-character extension ID shown by Chrome/Edge.",
+        ["SectionDownloads"] = "Downloads",
+        ["SectionSystem"] = "System and updates",
+        ["SectionAppearance"] = "Appearance",
+        ["SectionIntegration"] = "Browser integration",
+        ["SectionAbout"] = "About and maintenance",
+        ["ThemeLabel"] = "Theme",
+        ["ThemeSystem"] = "Follow Windows",
+        ["ThemeLight"] = "Light",
+        ["ThemeDark"] = "Dark",
+        ["YesButton"] = "Yes",
+        ["NoButton"] = "No",
+        ["ClearSearchToolTip"] = "Clear filter",
     };
 
     private static Dictionary<string, string> BuildTraditionalChinese() => new(StringComparer.Ordinal)
@@ -482,5 +494,17 @@ public static class StringTables
         ["UpdatePostponed"] = "已延後更新，下載的安裝程式已刪除。",
         ["NativeMessagingRegisterFailedFormat"] = "無法註冊原生訊息：\n{0}",
         ["ExtensionIdInvalidMessage"] = "請輸入 Chrome/Edge 顯示的 32 字元擴充功能 ID。",
+        ["SectionDownloads"] = "下載",
+        ["SectionSystem"] = "系統與更新",
+        ["SectionAppearance"] = "外觀",
+        ["SectionIntegration"] = "瀏覽器整合",
+        ["SectionAbout"] = "關於與維護",
+        ["ThemeLabel"] = "主題",
+        ["ThemeSystem"] = "跟隨 Windows",
+        ["ThemeLight"] = "亮色",
+        ["ThemeDark"] = "深色",
+        ["YesButton"] = "是",
+        ["NoButton"] = "否",
+        ["ClearSearchToolTip"] = "清除篩選",
     };
 }

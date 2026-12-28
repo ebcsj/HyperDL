@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HyperDL</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="i18n.js"></script>
   <script src="popup.js" defer></script>
 </head>
 <body class="popup">
@@ -13,31 +14,53 @@
       <img src="icons/icon48.png" width="36" height="36" alt="">
       <div class="brand-copy">
         <h1>HyperDL</h1>
-        <p class="subtitle">Send a link to the desktop app</p>
+        <p class="subtitle" data-i18n="popupSubtitle"></p>
       </div>
     </header>
 
+    <div id="connection" class="connection hidden" role="status" aria-live="polite">
+      <span id="connection-dot" class="dot" aria-hidden="true"></span>
+      <span id="connection-text" class="connection-text"></span>
+    </div>
+
     <form id="download-form" novalidate>
       <section class="field">
-        <div id="url-label" class="field-label">Current tab URL</div>
-        <div id="tab-url" class="url-box" role="textbox" tabindex="0" aria-readonly="true" aria-labelledby="url-label">Loading...</div>
+        <label for="tab-url" data-i18n="urlLabel"></label>
+        <textarea id="tab-url" class="url-box" rows="3" spellcheck="false"
+                  aria-readonly="false"></textarea>
       </section>
 
       <div id="url-notice" class="notice hidden" role="status" aria-live="polite"></div>
 
       <section class="field">
-        <label for="connections">Connections</label>
+        <label for="connections" data-i18n="connectionsLabel"></label>
         <select id="connections" name="connections"></select>
-        <p class="hint">Auto lets HyperDL choose a value. More connections can be faster, but some servers limit them.</p>
+        <p class="hint" data-i18n="connectionsHint"></p>
       </section>
 
-      <button id="send" class="primary" type="submit" disabled>Download with HyperDL</button>
+      <section class="field toggle-field">
+        <label class="checkbox">
+          <input id="auto-takeover" name="auto-takeover" type="checkbox">
+          <span data-i18n="autoTakeoverShort"></span>
+        </label>
+      </section>
+
+      <button id="send" class="primary" type="submit" disabled data-i18n="sendButton"></button>
     </form>
 
     <p id="status" class="status" role="status" aria-live="polite"></p>
 
+    <section class="recent" id="recent-section">
+      <div class="recent-header">
+        <span class="recent-title" data-i18n="recentTitle"></span>
+        <button id="clear-recent" class="link-button" type="button" data-i18n="clearRecent"></button>
+      </div>
+      <ul id="recent-list" class="recent-list"></ul>
+      <p id="recent-empty" class="hint" data-i18n="recentEmpty"></p>
+    </section>
+
     <footer class="footer">
-      <button id="open-options" class="link-button" type="button">Settings</button>
+      <button id="open-options" class="link-button" type="button" data-i18n="settings"></button>
       <span id="version" class="version"></span>
     </footer>
   </main>

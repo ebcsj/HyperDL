@@ -62,12 +62,10 @@ public sealed class TextPromptWindow : Window
             HorizontalAlignment = HorizontalAlignment.Right,
             Margin = new Thickness(0, 16, 0, 0)
         };
-        // The button styles live in MainWindow.Resources, so look them up on
-        // the owner window; Application.TryFindResource cannot see them.
-        var toolStyle = owner?.TryFindResource("ToolButton") as Style ??
-                        Application.Current?.TryFindResource("ToolButton") as Style;
-        var primaryStyle = owner?.TryFindResource("PrimaryButton") as Style ??
-                           Application.Current?.TryFindResource("PrimaryButton") as Style;
+        // Button styles live in Themes/Controls.xaml merged into Application
+        // resources, so every window sees them without owner-window lookups.
+        var toolStyle = Application.Current?.TryFindResource("ToolButton") as Style;
+        var primaryStyle = Application.Current?.TryFindResource("PrimaryButton") as Style;
         var cancel = new Button
         {
             Content = LocalizationManager.GetString("CancelButton"),

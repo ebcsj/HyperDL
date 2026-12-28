@@ -48,11 +48,10 @@ HyperDL 是由 **Kerby Chow** 建立的獨立開源專案。
 
 ## 專案狀態
 
-> **v1.4.1 是正確性更新。** v1.4.0 的更新器因為 .NET SDK 在版本字串附加
-> `+<commit>`，無法偵測新版本；v1.4.0 使用者必須手動安裝 v1.4.1 一次。
-> 此版也修正「選不要更新，關閉程式仍執行安裝檔」及「單連線下載完成後重啟
-> 又重複下載」的問題。最後一輪並強化 Chrome 擴充功能橋接、下載狀態持久化、
-> 更新／安裝安全、資料儲存容錯與 CLI/IPC 啟動流程。
+> **v1.5.0** 完成全面主題改版（淺色／深色／跟隨系統、`Controls.xaml`、`ThemedDialog`、
+> 工作列進度）、Chrome 擴充功能雙語介面翻新（即時原生訊息測試、最近傳送記錄、可編輯網址），
+> 以及預設關閉的 Chrome 下載自動接管與建議檔名保留功能。
+> （仍停留在 v1.4.0 的使用者需手動安裝新版一次，因舊版更新器無法解析 `+<commit>` 版本字串。）
 
 | 功能 | 狀態 | 說明 |
 |---|---|---|
@@ -69,12 +68,12 @@ HyperDL 是由 **Kerby Chow** 建立的獨立開源專案。
 | 雙語介面 | 已實作 | 繁體中文／英文，可在設定切換。 |
 | 系統匣與通知 | 已實作 | 最小化到系統匣、氣泡通知、opt-in 剪貼簿監看、佇列完成關機確認。 |
 | SHA-256 與排程 | 已實作 | 下載後雜湊與驗證／複製、排程開始時間、opt-in HTTP/2、更新檢查。 |
-| 瀏覽器整合 | 已實作 | Chrome/Edge 原生訊息、`hyperdl://` 協定後備、單一實例 IPC。 |
+| 瀏覽器整合 | 已實作 | Chrome/Edge 原生訊息、`hyperdl://` 後備、雙語介面與預設關閉的瀏覽器下載自動接管。 |
 | 多選／右鍵選單／搜尋 | 已實作 | 多選操作、右鍵選單、搜尋篩選、清除已完成、編輯網址、刪除檔案、開啟記錄。 |
 | FTP/FTPS | 不支援 | 未實作 FTP 用戶端。 |
 | BitTorrent／磁力連結 | 不支援 | 未實作 Torrent 引擎。 |
 | 自動更新 | 已實作 | 從 GitHub Release 下載更新、驗證 SHA-256，且只在使用者明確確認後安裝；拒絕的更新會刪除，關閉程式時不會執行。 |
-| 公開 GitHub Release | 本次建置 | v1.4.1 已建置；v1.4.0 使用者需手動安裝一次。 |
+| 主題與工作列整合 | 已實作 | 淺色／深色／跟隨系統三態切換、`ThemedDialog` 對話框、工作列進度、拖放網址加入下載。 |
 
 更多協定及安全說明請參閱[參考文件](docs/reference/README.zh-TW.md)及
 [架構說明](docs/ARCHITECTURE.zh-TW.md)。
@@ -139,7 +138,7 @@ Auto 數值只是目標，不是保證。必須確認伺服器支援 Range、檔
 
 ## 安裝
 
-請從最新的 GitHub Release 下載 `HyperDL_1.4.3_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
+請從最新的 GitHub Release 下載 `HyperDL_1.5.0_Setup.exe` 並執行。若已安裝舊版，執行新版 Setup
 即可更新。預設安裝路徑為：
 
 ```text
@@ -263,8 +262,8 @@ dotnet build HyperDL.sln -c Release
 dotnet test HyperDL.sln -c Release --no-build
 ```
 
-最近一次記錄的本機驗證（2026 年 11 月 11 日）結果為 **Build 0 錯誤、0 警告，
-237 項測試通過**。這只是該次執行的結果，不代表其他 commit 或環境也一定有相同結果。
+最近一次記錄的本機驗證（2026 年 12 月 4 日，v1.5.0）結果為 **Release Build 0 錯誤、0 警告，
+253 項測試全部通過**。這只是該次執行的結果，不代表其他 commit 或環境也一定有相同結果。
 
 ## 路線圖
 
@@ -277,7 +276,8 @@ dotnet test HyperDL.sln -c Release --no-build
 - [x] M6（v1.3）：SHA-256 驗證、擴充功能參數、分段進度條、更新檢查、HTTP/2 開關、排程下載
 - [x] M7（v1.4）：自動更新、CLI 指令（JSON 回覆）、原生訊息、深色主題、設定匯入／匯出、佇列拖曳排序
 - [x] M7.1（v1.4.1）：更新版本與同意流程、單連線持久化、路徑／限制器／設定可靠性修正
-- [ ] M8：MVVM、連線預熱、鏡像下載（詳見 ROADMAP.md）
+- [x] M8（v1.5.0）：完整淺色／深色／跟隨系統主題改版、主題化對話框、工作列進度、Chrome 擴充雙語 UI 翻新與下載自動接管
+- [ ] M9：資料庫 schema v4、佇列排程器、Cookie/Referer 標頭、連線預熱（詳見 ROADMAP.md）
 
 建立 Windows x64 self-contained 發布目錄：
 
@@ -316,6 +316,8 @@ powershell -ExecutionPolicy Bypass -File scripts\test-installer.ps1
 | 全域連線上限 | 活躍網路 Workers 共用的連線上限；範圍為 1–64。 |
 | Low RAM 模式 | 舊版切換，對應 `LowRam` 緩衝區模式（64 KiB Worker 緩衝區）。 |
 | 最大同時下載數 | 限制同時執行的工作數量。 |
+| 主題模式 | 支援 `System`（跟隨 Windows 系統）、`Light`（淺色）與 `Dark`（深色）。 |
+| 原生訊息 | 填入 Chrome/Edge 擴充功能 ID 並啟用後，支援一鍵交付與擴充自動接管下載。 |
 
 ## 發布與 GitHub Release
 
@@ -325,7 +327,7 @@ CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperD
 附加到 Release（下載僅提供安裝程式與 Chrome 擴充 ZIP）。
 原始碼 Repository 不提交產生的 `bin/`、`obj/` 或 `artifacts/` 目錄。
 
-請使用版本化 Setup（目前為 `HyperDL_1.4.3_Setup.exe`）更新既有安裝；v1.4.0
+請使用版本化 Setup（目前為 `HyperDL_1.5.0_Setup.exe`）更新既有安裝；v1.4.0
 使用者需手動安裝一次。
 
 ## 疑難排解
@@ -342,7 +344,7 @@ CI 會發布 win-x64 self-contained 應用程式、以 Inno Setup 產生 `HyperD
 
 ## 已知限制
 
-- 僅支援 Windows x64 及直接 HTTP/HTTPS 檔案網址。
+- 僅支援 Windows x64 及直接 HTTP/HTTPS 檔案網址；Chrome 自動接管目前不轉傳瀏覽器 Cookie 與 `Referer` 標頭（`UseCookies = false`）。
 - 不支援 Range 的伺服器會使用單連線；該模式不能暫停或續傳。
 - 已完成的單連線下載在重新啟動後不會保留於持久歷史（其暫存狀態不可續傳）；此項已列入 v1.5 歷史資料庫工作。
 - 動態分段適用於符合條件、支援 Range 的下載；單連線回退使用單一固定串流。

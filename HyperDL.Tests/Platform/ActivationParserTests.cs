@@ -28,7 +28,35 @@ public class ActivationParserTests
         Assert.True(request.External);
         Assert.Equal(8, request.Connections);
         Assert.Equal(false, request.Confirm);
+        Assert.Null(request.Filename);
         Assert.Null(request.InvalidText);
+    }
+
+    [Fact]
+    public void Parse_HyperdlProtocolCarriesFilename()
+    {
+        var request = ActivationParser.Parse(
+            "hyperdl://add?url=https%3A%2F%2Funit.test%2Fdownload%3Ftoken%3Dabc&connections=4&confirm=0&name=my%20archive%20(1).zip");
+
+        Assert.Single(request.Uris);
+        Assert.Equal("https://unit.test/download?token=abc", request.Uris[0].ToString());
+        Assert.True(request.External);
+        Assert.Equal(4, request.Connections);
+        Assert.Equal(false, request.Confirm);
+        Assert.Equal("my archive (1).zip", request.Filename);
+    }
+
+    [Fact]
+    public void Parse_HyperdlProtocolIgnoresBlankOrOversizedFilename()
+    {
+        var blankRequest = ActivationParser.Parse(
+            "hyperdl://add?url=https%3A%2F%2Funit.test%2Fa.bin&name=%20%20");
+        Assert.Null(blankRequest.Filename);
+
+        var oversizedName = new string('a', 261);
+        var oversizedRequest = ActivationParser.Parse(
+            $"hyperdl://add?url=https%3A%2F%2Funit.test%2Fa.bin&name={oversizedName}");
+        Assert.Null(oversizedRequest.Filename);
     }
 
     [Fact]

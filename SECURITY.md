@@ -3,7 +3,7 @@
 ## Supported Versions
 
 Security fixes are provided for the latest published release (currently
-**v1.4.1**) and for the immediately previous release when practical. Users on
+**v1.5.0**) and for the immediately previous release when practical. Users on
 v1.4.0 should update manually because its automatic updater cannot detect newer
 releases.
 

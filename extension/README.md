@@ -58,6 +58,22 @@ confirmation setting still applies.
 
 Only `http://` and `https://` links are sent. Other schemes are ignored.
 
+### Auto-takeover browser downloads (opt-in)
+
+When **Auto-takeover browser downloads** is enabled (off by default),
+`chrome.downloads.onCreated` intercepts new `http://` and `https://` downloads
+(`blob:` and `data:` are excluded), pauses Chrome's download, and hands
+`{type: "add", url, connections, confirm, filename}` to HyperDL via native
+messaging only (no `hyperdl://` fallback).
+
+- If HyperDL accepts (`ok: true`), Chrome's download is cancelled and an
+  optional desktop notification explains why Chrome briefly shows **Cancelled**.
+- If HyperDL is not running or native messaging fails, Chrome's download is
+  resumed automatically.
+- **Limitation:** HyperDL's engine does not forward browser cookies or `Referer`
+  headers (`UseCookies = false`), so login-gated or hotlink-protected links may
+  fail in HyperDL and must be retried in Chrome.
+
 ## Settings
 
 Open the extension's **Settings** page from the popup footer or from the
@@ -67,11 +83,18 @@ Extensions page. Settings are stored with `chrome.storage.sync`:
 | --- | --- | --- | --- |
 | `connections` | `auto`, `1`, `2`, `4`, `8`, `16`, `32`, `64` | `auto` | Default connection count passed to HyperDL |
 | `confirmInApp` | `true`, `false` | `true` | Ask HyperDL to confirm before adding the download |
+| `hyperdlLanguage` | `auto`, `en`, `zh-TW` | `auto` | UI and notification language override |
+| `autoTakeover` | `true`, `false` | `false` | Automatically intercept Chrome HTTP/HTTPS downloads via native messaging |
+| `notifyOnTakeover` | `true`, `false` | `true` | Show a desktop notification when HyperDL takes over a download |
 
-The options page also displays the installed extension version.
+The options page also displays the installed extension version, extension ID,
+and a **Test connection** button (`{type: "ping"}`).
 
-The popup connection selector applies to the current handoff only. The options
-page controls the default used by new popups and by the context menu.
+The popup connection selector applies to the current handoff only. The popup
+also displays a live connection indicator, an editable URL box, a quick toggle
+for `autoTakeover`, and the last five local sends (`chrome.storage.local`). The
+options page controls the defaults used by new popups, the context menu, and
+auto-takeover.
 
 ## Protocol contract
 
@@ -117,8 +140,10 @@ The app still enforces its own external-download confirmation setting. Native
 | --- | --- |
 | `contextMenus` | Adds the "Download with HyperDL" link context menu |
 | `activeTab` | Reads the current tab URL after the user opens the popup |
-| `nativeMessaging` | Sends the link to the local HyperDL native host when registered |
-| `storage` | Stores the two settings in `chrome.storage.sync` |
+| `nativeMessaging` | Sends links and pings to the local HyperDL native host when registered |
+| `storage` | Stores extension settings in `chrome.storage.sync` and recent sends in `chrome.storage.local` |
+| `downloads` | Used only when auto-takeover is enabled to pause, hand off, cancel, or resume Chrome downloads |
+| `notifications` | Shows an optional desktop notification when auto-takeover hands a download to HyperDL |
 
 The extension does not request host permissions, does not declare content
 scripts, and does not use the `tabs` permission. It has a strict extension-page
@@ -182,7 +207,7 @@ or drag the direct link into HyperDL.
 
 ## Version
 
-Extension version: **1.4.3**
+Extension version: **1.5.0**
 
 Native messaging is attempted first; the `hyperdl://` protocol remains the
 compatibility fallback. The link context menu falls back safely when the local

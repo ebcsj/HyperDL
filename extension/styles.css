@@ -101,8 +101,16 @@ h1 {
   margin-bottom: 16px;
 }
 
-.field > label,
-.field > .field-label {
+.toggle-field {
+  margin-bottom: 14px;
+}
+
+.toggle-field .checkbox {
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.field > label {
   display: block;
   margin-bottom: 6px;
   color: var(--muted);
@@ -113,17 +121,124 @@ h1 {
 }
 
 .url-box {
-  max-height: 92px;
+  max-height: 140px;
   overflow: auto;
+  display: block;
+  width: 100%;
+  resize: vertical;
   padding: 10px 11px;
   border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface-alt);
+  color: var(--text);
   font-family: "Cascadia Mono", Consolas, "Segoe UI Mono", monospace;
   font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
   user-select: text;
+}
+
+.connection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-alt);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.connection .dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: 0 0 auto;
+  background: var(--muted);
+}
+
+.connection.online .dot {
+  background: var(--success);
+}
+
+.connection.checking .dot {
+  background: var(--warning-border);
+}
+
+.connection.offline .dot {
+  background: var(--error-border);
+}
+
+.connection-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.recent {
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border);
+}
+
+.recent-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.recent-title {
+  color: var(--muted);
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.recent-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.recent-item {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  font-size: 12px;
+  min-width: 0;
+}
+
+.recent-icon {
+  flex: 0 0 auto;
+}
+
+.recent-item.ok .recent-icon {
+  color: var(--success);
+}
+
+.recent-item.failed .recent-icon {
+  color: var(--error-border);
+}
+
+.recent-url {
+  color: var(--text);
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.recent-url:hover {
+  text-decoration: underline;
 }
 
 select {
@@ -361,6 +476,14 @@ button.secondary:disabled {
 .meta-value {
   overflow-wrap: anywhere;
   text-align: right;
+}
+
+.meta-value.ok {
+  color: var(--success);
+}
+
+.meta-value.failed {
+  color: var(--error-text);
 }
 
 .meta-card .hint {

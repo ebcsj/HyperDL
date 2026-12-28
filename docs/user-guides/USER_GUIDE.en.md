@@ -35,9 +35,10 @@ downloaded files automatically.
    defaults to the current Windows user's `Downloads` folder. Select a job and
    use `Open folder` to open its containing folder.
 
-HyperDL prefers the file name supplied by the server, then falls back to the
-URL path and sanitizes unsafe characters. If a target name already exists, a
-numbered alternative is used.
+HyperDL prefers the file name supplied by the server, or preserves the
+sanitized filename passed by the Chrome extension (`filename` / `name`) when
+present, then falls back to the URL path and sanitizes unsafe characters. If a
+target name already exists, a numbered alternative is used.
 
 ## Connections, pause, and cancel
 
@@ -115,22 +116,28 @@ down; the shutdown can be cancelled with `shutdown /a`.
 - v1.4.0 users must install v1.4.1 manually once because the old updater could
   not parse the SDK's `1.4.0+<commit>` version metadata.
 
-## Command line, dark theme, and maintenance
+## Command line, themes, and maintenance
 
 - `HyperDL.exe --list` prints the download queue as JSON (including a stable
   `statusCode`); `--pause-all`, `--resume-all`, and `--clear-completed` control
   the running instance; `--import <file>` batch-adds URLs (one per line).
   Commands talk to the running instance and print a JSON response in the
   console.
-- `Dark theme` in Settings switches the UI immediately and persists.
+- `Theme` in Settings supports **Follow system**, **Light**, and **Dark**
+  (listening to live Windows theme changes); the header also provides a quick
+  light/dark toggle button.
+- Drag direct HTTP/HTTPS URLs onto the main window to add downloads, and watch
+  overall queue progress on the Windows taskbar button.
 - `Export settings…` / `Import settings…` in Settings move your
   configuration between machines as JSON.
 - Drag rows in the download list to reorder the queue.
-- Native messaging (optional): paste the extension ID shown in the
-  extension's options page into Settings and enable `Native messaging` —
-  the extension then hands links to HyperDL without Chrome's
-  external-protocol prompt; the `hyperdl://` protocol keeps working as a
-  fallback.
+- Native messaging & Chrome extension (optional): paste the extension ID shown
+  in the extension's options page into Settings and enable `Native messaging` —
+  the extension supports English and Traditional Chinese, live ping status,
+  editable popup URLs, recent sends, and opt-in **Auto-takeover browser
+  downloads** (via native messaging only, resuming Chrome automatically if
+  HyperDL is unavailable); the `hyperdl://` protocol keeps working as a
+  fallback for manual sends.
 
 ## Safe use
 

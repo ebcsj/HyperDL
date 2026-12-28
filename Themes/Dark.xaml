@@ -1,5 +1,8 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <!-- Dark theme tokens. Keep every key identical to Themes/Light.xaml so the
+         runtime theme swap can repaint all surfaces. All consumers reference
+         brushes via DynamicResource. -->
     <SolidColorBrush x:Key="WindowBackground" Color="#0B1220" />
     <SolidColorBrush x:Key="CardBackground" Color="#111C33" />
     <SolidColorBrush x:Key="CardBorder" Color="#1E2D4D" />
@@ -10,8 +13,10 @@
     <SolidColorBrush x:Key="DetailText" Color="#C6D3E8" />
     <SolidColorBrush x:Key="Accent" Color="#3B82F6" />
     <SolidColorBrush x:Key="AccentDark" Color="#2563EB" />
+    <SolidColorBrush x:Key="AccentForeground" Color="#FFFFFF" />
     <SolidColorBrush x:Key="Success" Color="#34D399" />
     <SolidColorBrush x:Key="Danger" Color="#F87171" />
+    <SolidColorBrush x:Key="StatusRecoverable" Color="#F59E0B" />
     <SolidColorBrush x:Key="RowAlternate" Color="#0F1A2E" />
     <SolidColorBrush x:Key="GridLine" Color="#1C2A44" />
     <SolidColorBrush x:Key="InputBackground" Color="#0E1830" />
@@ -21,4 +26,22 @@
     <SolidColorBrush x:Key="ButtonForeground" Color="#E6EDF8" />
     <SolidColorBrush x:Key="ButtonHover" Color="#1C2A44" />
     <SolidColorBrush x:Key="ButtonPressed" Color="#223454" />
+    <SolidColorBrush x:Key="DisabledForeground" Color="#55647F" />
+    <SolidColorBrush x:Key="OverlayScrim" Color="#960F172A" />
+    <SolidColorBrush x:Key="PopupBackground" Color="#16233D" />
+    <SolidColorBrush x:Key="PopupBorder" Color="#2A3B5C" />
+    <SolidColorBrush x:Key="ItemHover" Color="#223454" />
+    <SolidColorBrush x:Key="ItemSelected" Color="#1C3A66" />
+    <SolidColorBrush x:Key="ScrollBarThumb" Color="#2E3F60" />
+    <SolidColorBrush x:Key="ScrollBarThumbHover" Color="#3B5A8C" />
+    <SolidColorBrush x:Key="CheckBoxBox" Color="#0E1830" />
+    <SolidColorBrush x:Key="CheckBoxBorder" Color="#3B5A8C" />
+    <SolidColorBrush x:Key="CheckBoxCheck" Color="#E6EDF8" />
+    <SolidColorBrush x:Key="GridHeaderBackground" Color="#0F1A2E" />
+    <SolidColorBrush x:Key="RowHover" Color="#16233D" />
+    <SolidColorBrush x:Key="RowSelected" Color="#1C3A66" />
+    <SolidColorBrush x:Key="RowSelectedText" Color="#E6EDF8" />
+    <SolidColorBrush x:Key="ToolTipBackground" Color="#1C2A44" />
+    <SolidColorBrush x:Key="ToolTipForeground" Color="#E6EDF8" />
+    <SolidColorBrush x:Key="MenuSeparator" Color="#2A3B5C" />
 </ResourceDictionary>

@@ -41,13 +41,12 @@ trademarks, or official assets.
 
 ## Project Status
 
-> **v1.4.1 is a correctness update.** The v1.4.0 updater could not see newer
-> releases because the .NET SDK appends `+<commit>` to the application version.
-> Users on v1.4.0 must install v1.4.1 manually once. This release also fixes the
-> case where declining an update could still launch the installer on exit, and
-> fixes a single-connection download reappearing after restart. The final pass
-> also hardens the Chrome extension bridge, download-state persistence,
-> update/install safety, storage recovery, and CLI/IPC startup.
+> **v1.5.0** brings a complete Light/Dark/System theme overhaul (`Controls.xaml`,
+> `ThemeManager`, `ThemedDialog`, taskbar progress), a bilingual Chrome
+> extension UI refresh with live native-host ping and recent sends, and opt-in
+> Chrome download auto-takeover with suggested-filename preservation.
+> (Users still on v1.4.0 must install a newer release manually once because its
+> updater cannot parse `+<commit>` build metadata.)
 
 - ✅ Complete: Dynamic segmentation (cooperative split) for eligible range-supported files ≥ 64 MiB (default on, configurable).
 - ✅ Complete: Buffer modes (`Auto`, `Low RAM`/`LowRam`, `Balanced`, `Fast`), global 64 MiB budget, per-download overrides.
@@ -56,7 +55,8 @@ trademarks, or official assets.
 - ✅ Complete: Per-engine bandwidth limiter, per-host/global connection limits, concurrency gate.
 - ✅ Complete: Pending queue persistence, auto-resume on startup, graceful shutdown checkpointing.
 - ✅ Complete: Bilingual UI (English / 繁體中文) with runtime language switching, resource-based localization.
-- ✅ Complete: Chrome/Edge extension bridge via native messaging, with `hyperdl://` protocol fallback, CLI/single-instance IPC.
+- ✅ Complete: Full Light / Dark / System theme overhaul (`Themes/Controls.xaml`, `ThemeManager`, `ThemedDialog`) with header toggle, icon glyphs, status chips, and taskbar progress.
+- ✅ Complete: Chrome/Edge extension bridge (`v1.5.0`) with EN/zh-TW localization, live connection ping, recent sends, and opt-in Chrome download auto-takeover with suggested filename support.
 - ✅ Complete: Multi-select, context menu, search/filter, clear completed, edit URL, delete files, open logs.
 - ✅ Complete: System tray (minimize-to-tray), download notifications, opt-in clipboard monitoring, and an optional shutdown prompt when the queue finishes.
 - ✅ Complete: SHA-256 hashing with verify/copy actions, per-segment progress bars, scheduled downloads, optional HTTP/2, and a startup update check.
@@ -101,7 +101,7 @@ Statuses describe the current code and tests, not a promise to deliver planned f
 | Automatic updates | ✅ Complete | Downloads the latest GitHub release, verifies SHA-256, and installs only after explicit confirmation; a declined update is deleted and never launched later. |
 | Dynamic segmentation | ✅ Complete | Cooperative split for eligible files ≥ 64 MiB (configurable). |
 | Buffer modes | ✅ Complete | `Auto` / `LowRam` / `Balanced` / `Fast` with 64 MiB global budget. |
-| Browser integration | ✅ Complete | Chrome/Edge native messaging + `hyperdl://` protocol fallback. |
+| Browser integration | ✅ Complete | Chrome/Edge native messaging, `hyperdl://` protocol fallback, EN/zh-TW i18n, and opt-in download auto-takeover. |
 | Localization | ✅ Complete | English and 繁體中文 (runtime switchable). |
 | System tray & notifications | ✅ Complete | Minimize to tray, balloon notifications, opt-in clipboard monitoring, optional shutdown prompt. |
 | SHA-256 & scheduling | ✅ Complete | Post-download hashing with verify/copy, scheduled start times, optional HTTP/2, update check. |
@@ -169,14 +169,14 @@ again after an unexpected termination.
 
 Download the latest release from the project's GitHub Releases page. The
 recommended file for most users is the versioned Setup
-(`HyperDL_1.4.3_Setup.exe`). To update an existing installation, download and
+(`HyperDL_1.5.0_Setup.exe`). To update an existing installation, download and
 run the latest Setup.
 
-1. Download `HyperDL_1.4.3_Setup.exe` from the project's GitHub Releases page.
+1. Download `HyperDL_1.5.0_Setup.exe` from the project's GitHub Releases page.
 2. Each release ships a `SHA256SUMS.txt` file. Calculate the local file hash in PowerShell and compare it to that trusted checksum:
 
    ```powershell
-   Get-FileHash .\HyperDL_1.4.3_Setup.exe -Algorithm SHA256
+   Get-FileHash .\HyperDL_1.5.0_Setup.exe -Algorithm SHA256
    ```
 
 3. Do not download the installer from an unknown third-party site. If no release checksum is provided, a locally calculated hash is not an independent verification source.
@@ -189,7 +189,7 @@ deciding whether to run the file; do not bypass warnings blindly.
 
 ### Using the installer
 
-1. Download `HyperDL_1.4.3_Setup.exe` from the official release.
+1. Download `HyperDL_1.5.0_Setup.exe` from the official release.
 2. Double-click the installer.
 3. Review the setup information and choose an install folder. The default is `%LOCALAPPDATA%\Programs\HyperDL`.
 4. Choose whether to create a desktop shortcut.
@@ -418,8 +418,8 @@ code-signed; verify release files and checksums before distribution.
 
 ## Testing
 
-The most recent recorded run (2026-11-11) completed with
-**237 passed and 0 failed**. The Release build completed with **0 errors and
+The most recent recorded run (2026-12-04, v1.5.0) completed with
+**253 passed and 0 failed**. The Release build completed with **0 errors and
 0 warnings**. These results are from this run and do not guarantee results
 for other branches or future changes.
 
@@ -431,11 +431,12 @@ SQLite transactions, recovery state, the global connection limiter (including
 correctness, minimum tail, caps, coverage validation), the bandwidth limiter
 (aggregate rate), the disk space guard (FAT32 limits, reserve math), the
 download manager (queue, duplicate detection, pause/resume offsets, removal,
-concurrency limits, single-connection completion persistence), destination
-path reservation, update-version parsing (including `+<commit>` metadata),
-update consent/install gating, retry classification for local file failures,
-native extension-ID validation, settings-to-engine mapping, and localization
-string-table parity.
+concurrency limits, single-connection completion persistence, suggested-filename
+preservation past HTTP probe), destination path reservation, update-version
+parsing (including `+<commit>` metadata), update consent/install gating, retry
+classification for local file failures, native extension-ID validation,
+protocol `name` parameter parsing, settings-to-engine mapping, WPF value
+converters, theme-mode resolution, and localization string-table parity.
 Installation and uninstall checks are listed in
 [docs/testing/INSTALL_UNINSTALL_TEST_CHECKLIST.md](docs/testing/INSTALL_UNINSTALL_TEST_CHECKLIST.md)
 and require manual testing in an isolated Windows environment.
@@ -473,7 +474,7 @@ installation directory. See “Removing all local data” for manual cleanup.
 
 ## Known Limitations
 
-- Windows x64 and direct HTTP/HTTPS file URLs only.
+- Windows x64 and direct HTTP/HTTPS file URLs only; browser cookies and `Referer` headers are not forwarded during Chrome auto-takeover (`UseCookies = false`).
 - Some servers do not support ranges; those downloads use one connection, which cannot be paused and resumed.
 - Completed single-connection downloads are not kept in the persistent history after a restart (their partial/session state is not resumable). This is tracked for the v1.5 history schema.
 - Dynamic splitting applies to eligible range-supported downloads; the single-connection fallback uses one fixed stream.
@@ -494,7 +495,8 @@ installation directory. See “Removing all local data” for manual cleanup.
 - [x] M6 (v1.3): SHA-256 verification, extension parameters, segment bars, update check, HTTP/2 option, scheduling
 - [x] M7 (v1.4): auto-update, CLI commands with JSON responses, native messaging, dark theme, settings import/export, queue drag reorder
 - [x] M7.1 (v1.4.1): update-version and install-consent fixes, single-download persistence fix, path/limiter/settings reliability fixes
-- [ ] M8: MVVM toolkit, connection warm-up, mirrors (see ROADMAP.md)
+- [x] M8 (v1.5.0): full Light/Dark/System theme overhaul, themed modal dialogs, taskbar progress, Chrome extension i18n/UI refresh, and opt-in download auto-takeover
+- [ ] M9: database schema v4, queue scheduler, cookie/referer headers, connection warm-up (see ROADMAP.md)
 
 ## 📜 License
 

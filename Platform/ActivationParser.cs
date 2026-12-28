@@ -12,7 +12,8 @@ public sealed record ActivationRequest(
     bool External,
     string? InvalidText,
     int? Connections,
-    bool? Confirm);
+    bool? Confirm,
+    string? Filename = null);
 
 /// <summary>
 /// Parses command-line and pipe payloads into <see cref="ActivationRequest"/>.
@@ -54,6 +55,7 @@ public static class ActivationParser
         var external = false;
         int? connections = null;
         bool? confirm = null;
+        string? filename = null;
 
         var tokens = values.ToArray();
         for (var index = 0; index < tokens.Length; index++)
@@ -62,12 +64,17 @@ public static class ActivationParser
             if (token.StartsWith("hyperdl:", StringComparison.OrdinalIgnoreCase))
             {
                 external = true;
-                var target = ParseProtocolUrl(token, out var protocolConnections, out var protocolConfirm);
+                var target = ParseProtocolUrl(
+                    token,
+                    out var protocolConnections,
+                    out var protocolConfirm,
+                    out var protocolFilename);
                 if (target is not null)
                 {
                     uris.Add(target);
                     connections ??= protocolConnections;
                     confirm ??= protocolConfirm;
+                    filename ??= protocolFilename;
                 }
                 else
                 {
@@ -103,13 +110,19 @@ public static class ActivationParser
             external,
             invalid.Count > 0 ? string.Join(' ', invalid) : null,
             connections,
-            confirm);
+            confirm,
+            filename);
     }
 
-    private static Uri? ParseProtocolUrl(string value, out int? connections, out bool? confirm)
+    private static Uri? ParseProtocolUrl(
+        string value,
+        out int? connections,
+        out bool? confirm,
+        out string? filename)
     {
         connections = null;
         confirm = null;
+        filename = null;
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) ||
             !uri.Scheme.Equals(ProtocolRegistration.Scheme, StringComparison.OrdinalIgnoreCase))
         {
@@ -156,6 +169,16 @@ public static class ActivationParser
         else if (confirmText == "1")
         {
             confirm = true;
+        }
+
+        var nameText = GetQueryParameter(uri, "name");
+        if (!string.IsNullOrWhiteSpace(nameText))
+        {
+            var trimmedName = nameText.Trim();
+            if (trimmedName.Length <= 260)
+            {
+                filename = trimmedName;
+            }
         }
 
         return result;

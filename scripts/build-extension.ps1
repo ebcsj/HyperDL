@@ -23,6 +23,7 @@ $zipPath = Join-Path $artifactDir "HyperDL-Chrome.zip"
 $requiredFiles = @(
     "manifest.json",
     "background.js",
+    "i18n.js",
     "popup.html",
     "popup.js",
     "options.html",
@@ -30,12 +31,14 @@ $requiredFiles = @(
     "styles.css",
     "README.md",
     "PRIVACY.md",
+    "_locales/en/messages.json",
+    "_locales/zh_TW/messages.json",
     "icons/icon16.png",
     "icons/icon48.png",
     "icons/icon128.png"
 )
 
-$allowedPermissions = @("activeTab", "contextMenus", "storage", "nativeMessaging")
+$allowedPermissions = @("activeTab", "contextMenus", "storage", "nativeMessaging", "downloads", "notifications")
 $forbiddenManifestProperties = @(
     "host_permissions",
     "optional_host_permissions",
@@ -43,12 +46,18 @@ $forbiddenManifestProperties = @(
     "web_accessible_resources",
     "externally_connectable"
 )
+# The extension must not make network requests or load remote code. Two local
+# uses are allowed and are pinned to their exact safe forms below: fetch() may
+# only read packaged files through chrome.runtime.getURL (i18n.js), and
+# importScripts() may only take local string-literal paths (background.js).
 $forbiddenJavaScriptPatterns = @(
-    '(?<![\w$.])fetch\s*\(',
+    '(?<![\w$.])fetch\s*\(\s*(?!chrome\s*\.\s*runtime\s*\.\s*getURL\s*\()',
+    '\bfetch\s*\(\s*[''"]\s*(https?:|//)',
     '\bXMLHttpRequest\b',
     '\bWebSocket\b',
     '\bsendBeacon\b',
-    '\bimportScripts\s*\(',
+    '\bimportScripts\s*\(\s*(?![''"])',
+    '\bimportScripts\s*\(\s*[''"]\s*(https?:|//)',
     '\bimport\s*\(',
     '\beval\s*\(',
     '\bnew\s+Function\s*\(',

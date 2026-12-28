@@ -3,7 +3,6 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:loc="clr-namespace:HyperDL.Localization"
         xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
-        xmlns:app="clr-namespace:HyperDL"
         Title="{loc:Loc AppTitle}"
         Width="1180"
         Height="800"
@@ -24,658 +23,679 @@
         <shell:TaskbarItemInfo x:Name="TaskbarProgress" />
     </Window.TaskbarItemInfo>
 
-    <Window.Resources>
-        <!-- Theme brushes live in Themes/Light.xaml and Themes/Dark.xaml and
-             are referenced with DynamicResource so a runtime theme swap
-             repaints every surface. -->
-        <app:SegmentPercentConverter x:Key="SegmentPercent" />
-        <app:NullToCollapsedConverter x:Key="NullToCollapsed" />
-
-        <Style x:Key="SurfaceCard" TargetType="Border">
-            <Setter Property="Background" Value="{DynamicResource CardBackground}" />
-            <Setter Property="CornerRadius" Value="12" />
-            <Setter Property="BorderBrush" Value="{DynamicResource CardBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-        </Style>
-
-        <Style x:Key="HeaderTitle" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="24" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        </Style>
-
-        <Style x:Key="MutedText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-            <Setter Property="FontSize" Value="12" />
-        </Style>
-
-        <Style x:Key="FieldLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource FieldLabelText}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Margin" Value="0,0,0,5" />
-        </Style>
-
-        <Style x:Key="ToolButton" TargetType="Button">
-            <Setter Property="Padding" Value="13,7" />
-            <Setter Property="Margin" Value="0,0,7,0" />
-            <Setter Property="Background" Value="{DynamicResource ButtonBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource ButtonForeground}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonHover}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource ButtonPressed}" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="PrimaryButton" TargetType="Button" BasedOn="{StaticResource ToolButton}">
-            <Setter Property="Background" Value="{DynamicResource Accent}" />
-            <Setter Property="Foreground" Value="White" />
-            <Setter Property="BorderBrush" Value="{DynamicResource Accent}" />
-            <Setter Property="Padding" Value="18,8" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Root"
-                                Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter HorizontalAlignment="Center"
-                                              VerticalAlignment="Center" />
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Root" Property="Background" Value="{DynamicResource AccentDark}" />
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.85" />
-                            </Trigger>
-                            <Trigger Property="IsEnabled" Value="False">
-                                <Setter TargetName="Root" Property="Opacity" Value="0.45" />
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="InputBox" TargetType="TextBox">
-            <Setter Property="Background" Value="{DynamicResource InputBackground}" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-            <Setter Property="BorderBrush" Value="{DynamicResource InputBorder}" />
-            <Setter Property="BorderThickness" Value="1" />
-            <Setter Property="Padding" Value="10,8" />
-            <Setter Property="VerticalContentAlignment" Value="Center" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}"
-                                BorderThickness="{TemplateBinding BorderThickness}"
-                                CornerRadius="8">
-                            <ScrollViewer x:Name="PART_ContentHost"
-                                          Margin="{TemplateBinding Padding}"
-                                          VerticalAlignment="Center" />
-                        </Border>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="SlimProgress" TargetType="ProgressBar">
-            <Setter Property="Height" Value="8" />
-            <Setter Property="Background" Value="{DynamicResource CardBorder}" />
-            <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid>
-                            <Border x:Name="PART_Track"
-                                    Background="{TemplateBinding Background}"
-                                    CornerRadius="4" />
-                            <Border x:Name="PART_Indicator"
-                                    Background="{TemplateBinding Foreground}"
-                                    CornerRadius="4"
-                                    HorizontalAlignment="Left" />
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-
-        <Style x:Key="GridHeader" TargetType="DataGridColumnHeader">
-            <Setter Property="Background" Value="Transparent" />
-            <Setter Property="Foreground" Value="{DynamicResource TextMuted}" />
-            <Setter Property="FontSize" Value="11" />
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Setter Property="Padding" Value="10,10" />
-            <Setter Property="BorderThickness" Value="0" />
-            <Setter Property="HorizontalContentAlignment" Value="Left" />
-        </Style>
-
-        <Style x:Key="CellText" TargetType="TextBlock">
-            <Setter Property="VerticalAlignment" Value="Center" />
-            <Setter Property="Margin" Value="10,0" />
-            <Setter Property="TextTrimming" Value="CharacterEllipsis" />
-            <Setter Property="Foreground" Value="{DynamicResource TextPrimary}" />
-        </Style>
-
-        <Style x:Key="StatusCell" TargetType="TextBlock" BasedOn="{StaticResource CellText}">
-            <Setter Property="FontWeight" Value="SemiBold" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Status}" Value="Downloading">
-                    <Setter Property="Foreground" Value="{DynamicResource Accent}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Completed">
-                    <Setter Property="Foreground" Value="{DynamicResource Success}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Failed">
-                    <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Status}" Value="Recoverable">
-                    <Setter Property="Foreground" Value="#B45309" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="ErrorText" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource Danger}" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="TextWrapping" Value="Wrap" />
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-                <DataTrigger Binding="{Binding Text, RelativeSource={RelativeSource Self}}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-
-        <Style x:Key="DetailsContent" TargetType="Grid">
-            <Style.Triggers>
-                <DataTrigger Binding="{Binding}" Value="{x:Null}">
-                    <Setter Property="Visibility" Value="Collapsed" />
-                </DataTrigger>
-            </Style.Triggers>
-        </Style>
-    </Window.Resources>
-
-    <Grid Margin="22">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="*" />
-            <RowDefinition Height="Auto" />
-        </Grid.RowDefinitions>
-
-        <!-- Header -->
-        <Grid Grid.Row="0" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <Border Width="46"
-                    Height="46"
-                    CornerRadius="12"
-                    Background="{DynamicResource Accent}"
-                    VerticalAlignment="Center">
-                <TextBlock Text="H"
-                           Foreground="White"
-                           FontSize="24"
-                           FontWeight="Bold"
-                           HorizontalAlignment="Center"
-                           VerticalAlignment="Center" />
-            </Border>
-            <StackPanel Grid.Column="1"
-                        Margin="14,0,0,0"
-                        VerticalAlignment="Center">
-                <TextBlock Text="{loc:Loc AppTitle}" Style="{StaticResource HeaderTitle}" />
-                <TextBlock Text="{loc:Loc AppSubtitle}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
-            </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
-                <ComboBox x:Name="LanguageComboBox"
-                          Width="150"
-                          Height="34"
-                          Margin="0,0,8,0"
-                          SelectionChanged="LanguageComboBox_SelectionChanged">
-                    <ComboBoxItem Tag="System" Content="{loc:Loc LanguageSystem}" />
-                    <ComboBoxItem Tag="English" Content="{loc:Loc LanguageEnglish}" />
-                    <ComboBoxItem Tag="TraditionalChinese" Content="{loc:Loc LanguageTraditionalChinese}" />
-                </ComboBox>
-                <Button Content="{loc:Loc SettingsButton}"
-                        Style="{StaticResource ToolButton}"
-                        ToolTip="{loc:Loc ToolTipSettings}"
-                        Click="SettingsButton_Click" />
-            </StackPanel>
-        </Grid>
-
-        <!-- URL input -->
-        <Border Grid.Row="1" Style="{StaticResource SurfaceCard}" Padding="12" Margin="0,0,0,12">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <Grid Margin="2,0,12,0">
-                    <TextBlock Text="{loc:Loc AddUrlWatermark}"
-                               Foreground="{DynamicResource TextSubtle}"
-                               VerticalAlignment="Center"
-                               Margin="12,0"
-                               IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextSubtle}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Text, ElementName=UrlTextBox}" Value="">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
-                    <TextBox x:Name="UrlTextBox"
-                             Style="{StaticResource InputBox}"
-                             FontSize="14"
-                             KeyDown="UrlTextBox_KeyDown" />
-                </Grid>
-                <StackPanel Grid.Column="1" Orientation="Horizontal">
-                    <Button Content="{loc:Loc PasteButton}"
-                            Style="{StaticResource ToolButton}"
-                            VerticalAlignment="Center"
-                            Margin="0,0,8,0"
-                            Click="PasteButton_Click" />
-                    <Button Content="{loc:Loc AddButton}"
-                            Style="{StaticResource PrimaryButton}"
-                            ToolTip="{loc:Loc ToolTipAdd}"
-                            Click="AddButton_Click" />
-                </StackPanel>
-            </Grid>
-        </Border>
-
-        <!-- Toolbar -->
-        <Grid Grid.Row="2" Margin="0,0,0,10">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <WrapPanel Grid.Column="0">
-                <Button x:Name="PauseButton" Content="{loc:Loc PauseButton}" Style="{StaticResource ToolButton}" Click="PauseButton_Click" />
-                <Button x:Name="ResumeButton" Content="{loc:Loc ResumeButton}" Style="{StaticResource ToolButton}" Click="ResumeButton_Click" />
-                <Button x:Name="CancelButton" Content="{loc:Loc CancelButton}" Style="{StaticResource ToolButton}" Click="CancelButton_Click" />
-                <Button x:Name="RetryButton" Content="{loc:Loc RetryButton}" Style="{StaticResource ToolButton}" Click="RetryButton_Click" />
-                <Button x:Name="RemoveButton" Content="{loc:Loc RemoveButton}" Style="{StaticResource ToolButton}" Click="RemoveButton_Click" />
-                <Button x:Name="OpenFileButton" Content="{loc:Loc OpenFileButton}" Style="{StaticResource ToolButton}" Click="OpenFileButton_Click" />
-                <Button x:Name="OpenFolderButton" Content="{loc:Loc OpenFolderButton}" Style="{StaticResource ToolButton}" Click="OpenFolderButton_Click" />
-                <Button x:Name="CopyDetailsButton" Content="{loc:Loc CopyDetailsButton}" Style="{StaticResource ToolButton}" Click="CopyDetailsButton_Click" />
-                <Button x:Name="ClearCompletedButton" Content="{loc:Loc ClearCompletedButton}" Style="{StaticResource ToolButton}" Click="ClearCompletedButton_Click" />
-            </WrapPanel>
-            <WrapPanel Grid.Column="1">
-                <TextBox x:Name="SearchTextBox"
-                         Width="170"
-                         Height="34"
-                         Margin="0,0,7,0"
-                         Style="{StaticResource InputBox}"
-                         ToolTip="{loc:Loc SearchWatermark}"
-                         TextChanged="SearchTextBox_TextChanged" />
-                <Button Content="{loc:Loc PauseAllButton}" Style="{StaticResource ToolButton}" Click="PauseAllButton_Click" />
-                <Button Content="{loc:Loc ResumeAllButton}" Style="{StaticResource ToolButton}" Margin="0" Click="ResumeAllButton_Click" />
-            </WrapPanel>
-        </Grid>
-
-        <!-- Queue and details -->
-        <Grid Grid.Row="3">
+    <!-- Shared styles, brushes, and converters live in Themes/Controls.xaml
+         (Application resources) and Themes/Light|Dark.xaml (theme tokens), so
+         every window and dialog stays consistent and theme-swappable. -->
+    <Grid>
+        <Grid x:Name="MainContent" Margin="22">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
                 <RowDefinition Height="*" />
                 <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
-            <Border Grid.Row="0" Style="{StaticResource SurfaceCard}" Padding="4">
-                <Grid>
-                    <DataGrid x:Name="JobsGrid"
-                              AutoGenerateColumns="False"
-                              IsReadOnly="True"
-                              CanUserAddRows="False"
-                              CanUserDeleteRows="False"
-                              CanUserResizeRows="False"
-                              SelectionMode="Extended"
-                              SelectionUnit="FullRow"
-                              HeadersVisibility="Column"
-                              RowHeaderWidth="0"
-                              BorderThickness="0"
-                              Background="Transparent"
-                              RowBackground="{DynamicResource CardBackground}"
-                              AlternatingRowBackground="{DynamicResource RowAlternate}"
-                              AlternationCount="2"
-                              GridLinesVisibility="Horizontal"
-                              HorizontalGridLinesBrush="{DynamicResource GridLine}"
-                              VerticalGridLinesBrush="Transparent"
-                              ColumnHeaderStyle="{StaticResource GridHeader}"
-                              RowHeight="44"
-                              EnableRowVirtualization="True"
-                              AllowDrop="True"
-                              PreviewMouseLeftButtonDown="JobsGrid_PreviewMouseLeftButtonDown"
-                              MouseMove="JobsGrid_MouseMove"
-                              Drop="JobsGrid_Drop"
-                              SelectionChanged="JobsGrid_SelectionChanged"
-                              MouseDoubleClick="JobsGrid_MouseDoubleClick"
-                              PreviewMouseRightButtonDown="JobsGrid_PreviewMouseRightButtonDown">
-                        <DataGrid.ContextMenu>
-                            <ContextMenu>
-                                <MenuItem Header="{loc:Loc OpenFileButton}" Click="ContextOpenFile_Click" />
-                                <MenuItem Header="{loc:Loc OpenFolderButton}" Click="ContextOpenFolder_Click" />
-                                <Separator />
-                                <MenuItem Header="{loc:Loc CopyUrlButton}" Click="ContextCopyUrl_Click" />
-                                <MenuItem Header="{loc:Loc EditUrlButton}" Click="ContextEditUrl_Click" />
-                                <MenuItem Header="{loc:Loc CopyDetailsButton}" Click="ContextCopyDetails_Click" />
-                                <MenuItem Header="{loc:Loc VerifySha256Menu}" Click="ContextVerifySha256_Click" />
-                                <MenuItem Header="{loc:Loc CopySha256Menu}" Click="ContextCopySha256_Click" />
-                                <Separator />
-                                <MenuItem Header="{loc:Loc ScheduleMenu}" Click="ContextSchedule_Click" />
-                                <Separator />
-                                <MenuItem Header="{loc:Loc RetryButton}" Click="ContextRetry_Click" />
-                                <MenuItem Header="{loc:Loc CancelButton}" Click="ContextCancel_Click" />
-                                <MenuItem Header="{loc:Loc RemoveButton}" Click="ContextRemove_Click" />
-                                <MenuItem Header="{loc:Loc DeleteFileButton}" Click="ContextDeleteFile_Click" />
-                            </ContextMenu>
-                        </DataGrid.ContextMenu>
-                        <DataGrid.Columns>
-                            <DataGridTextColumn x:Name="FileColumn"
-                                                Header="{loc:Loc ColumnFile}"
-                                                Binding="{Binding FileName}"
-                                                Width="2*"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTextColumn x:Name="SizeColumn"
-                                                Header="{loc:Loc ColumnSize}"
-                                                Binding="{Binding SizeText}"
-                                                Width="86"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTemplateColumn x:Name="ProgressColumn" Header="{loc:Loc ColumnProgress}" Width="190">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <Grid Margin="10,0">
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*" />
-                                                <ColumnDefinition Width="Auto" />
-                                            </Grid.ColumnDefinitions>
-                                            <ProgressBar Style="{StaticResource SlimProgress}"
-                                                         Maximum="100"
-                                                         Value="{Binding Percentage, Mode=OneWay, TargetNullValue=0}"
-                                                         VerticalAlignment="Center"
-                                                         Margin="0,0,8,0" />
-                                            <TextBlock Grid.Column="1"
-                                                       Text="{Binding ProgressText}"
-                                                       FontSize="12"
-                                                       Foreground="{DynamicResource FieldLabelText}"
-                                                       MinWidth="42"
-                                                       TextAlignment="Right"
-                                                       VerticalAlignment="Center" />
-                                        </Grid>
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                            <DataGridTextColumn x:Name="SpeedColumn"
-                                                Header="{loc:Loc ColumnSpeed}"
-                                                Binding="{Binding SpeedText}"
-                                                Width="96"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTextColumn x:Name="EtaColumn"
-                                                Header="{loc:Loc ColumnEta}"
-                                                Binding="{Binding EtaText}"
-                                                Width="76"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTextColumn x:Name="ConnectionsColumn"
-                                                Header="{loc:Loc ColumnConnections}"
-                                                Binding="{Binding ActiveConnections}"
-                                                Width="86"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTextColumn x:Name="BufferColumn"
-                                                Header="{loc:Loc ColumnBuffer}"
-                                                Binding="{Binding BufferModeText}"
-                                                Width="82"
-                                                ElementStyle="{StaticResource CellText}" />
-                            <DataGridTemplateColumn x:Name="StatusColumn" Header="{loc:Loc ColumnStatus}" Width="108">
-                                <DataGridTemplateColumn.CellTemplate>
-                                    <DataTemplate>
-                                        <TextBlock Text="{Binding StatusText}"
-                                                   Style="{StaticResource StatusCell}" />
-                                    </DataTemplate>
-                                </DataGridTemplateColumn.CellTemplate>
-                            </DataGridTemplateColumn>
-                        </DataGrid.Columns>
-                    </DataGrid>
-                    <TextBlock Text="{loc:Loc NoDownloadsYet}"
-                               Foreground="{DynamicResource TextSubtle}"
+
+            <!-- Header -->
+            <Grid Grid.Row="0" Margin="0,0,0,16">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <Border Width="46"
+                        Height="46"
+                        CornerRadius="12"
+                        Background="{DynamicResource Accent}"
+                        VerticalAlignment="Center">
+                    <TextBlock Text="H"
+                               Foreground="{DynamicResource AccentForeground}"
+                               FontSize="24"
+                               FontWeight="Bold"
                                HorizontalAlignment="Center"
-                               VerticalAlignment="Center"
-                               Margin="0,34,0,0"
-                               IsHitTestVisible="False">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextSubtle}" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding Items.Count, ElementName=JobsGrid}" Value="0">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                               VerticalAlignment="Center" />
+                </Border>
+                <StackPanel Grid.Column="1"
+                            Margin="14,0,0,0"
+                            VerticalAlignment="Center">
+                    <TextBlock Text="{loc:Loc AppTitle}" Style="{StaticResource HeaderTitle}" />
+                    <TextBlock Text="{loc:Loc AppSubtitle}" Style="{StaticResource MutedText}" Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                    <Button Style="{StaticResource IconButton}"
+                            Margin="0,0,8,0"
+                            ToolTip="{loc:Loc DarkModeLabel}"
+                            Click="ThemeToggleButton_Click"
+                            AutomationProperties.Name="{loc:Loc DarkModeLabel}">
+                        <TextBlock x:Name="ThemeToggleGlyph"
+                                   Style="{StaticResource ToolGlyph}"
+                                   Margin="0"
+                                   FontSize="15"
+                                   Text="&#xE793;" />
+                    </Button>
+                    <ComboBox x:Name="LanguageComboBox"
+                              Width="150"
+                              Height="34"
+                              Margin="0,0,8,0"
+                              SelectionChanged="LanguageComboBox_SelectionChanged">
+                        <ComboBoxItem Tag="System" Content="{loc:Loc LanguageSystem}" />
+                        <ComboBoxItem Tag="English" Content="{loc:Loc LanguageEnglish}" />
+                        <ComboBoxItem Tag="TraditionalChinese" Content="{loc:Loc LanguageTraditionalChinese}" />
+                    </ComboBox>
+                    <Button Style="{StaticResource IconButton}"
+                            ToolTip="{loc:Loc ToolTipSettings}"
+                            AutomationProperties.Name="{loc:Loc ToolTipSettings}"
+                            Click="SettingsButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}"
+                                       Margin="0"
+                                       FontSize="15"
+                                       Text="&#xE713;" />
+                            <TextBlock Text="{loc:Loc SettingsButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!-- URL input -->
+            <Border Grid.Row="1" Style="{StaticResource SurfaceCard}" Padding="12" Margin="0,0,0,12">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <Grid Margin="2,0,12,0">
+                        <TextBlock Text="{loc:Loc AddUrlWatermark}"
+                                   Foreground="{DynamicResource TextSubtle}"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSubtle}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=UrlTextBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <TextBox x:Name="UrlTextBox"
+                                 Style="{StaticResource InputBox}"
+                                 FontSize="14"
+                                 KeyDown="UrlTextBox_KeyDown" />
+                    </Grid>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                        <Button VerticalAlignment="Center"
+                                Margin="0,0,8,0"
+                                Style="{StaticResource ToolButton}"
+                                ToolTip="{loc:Loc PasteButton}"
+                                Click="PasteButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE77F;" />
+                                <TextBlock Text="{loc:Loc PasteButton}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                        <Button Style="{StaticResource PrimaryButton}"
+                                ToolTip="{loc:Loc ToolTipAdd}"
+                                Click="AddButton_Click">
+                            <StackPanel Orientation="Horizontal">
+                                <TextBlock Style="{StaticResource ToolGlyph}"
+                                           Margin="0,0,7,0"
+                                           Foreground="{DynamicResource AccentForeground}"
+                                           Text="&#xE896;" />
+                                <TextBlock Text="{loc:Loc AddButton}" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
                 </Grid>
             </Border>
 
-            <Border Grid.Row="1"
-                    Style="{StaticResource SurfaceCard}"
-                    Margin="0,10,0,0"
-                    Padding="16,12"
-                    DataContext="{Binding SelectedItem, ElementName=JobsGrid}">
-                <Grid>
-                    <Grid x:Name="DetailsContentGrid" Style="{StaticResource DetailsContent}">
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                            <RowDefinition Height="Auto" />
-                        </Grid.RowDefinitions>
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="92" />
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-
-                        <TextBlock Grid.Row="0"
-                                   Grid.ColumnSpan="3"
-                                   Text="{loc:Loc DetailsTitle}"
-                                   FontWeight="SemiBold"
-                                   Foreground="{DynamicResource TextPrimary}"
-                                   Margin="0,0,0,6" />
-
-                        <TextBlock Grid.Row="1" Text="{loc:Loc SourceLabel}" Style="{StaticResource FieldLabel}" Margin="0,0,8,4" />
-                        <TextBlock Grid.Row="1"
-                                   Grid.Column="1"
-                                   Grid.ColumnSpan="2"
-                                   Text="{Binding SourceUri}"
-                                   Foreground="{DynamicResource DetailText}"
-                                   FontSize="12"
-                                   TextTrimming="CharacterEllipsis"
-                                   Margin="0,0,0,4" />
-
-                        <TextBlock Grid.Row="2" Text="{loc:Loc TargetLabel}" Style="{StaticResource FieldLabel}" Margin="0,0,8,4" />
-                        <TextBlock Grid.Row="2"
-                                   Grid.Column="1"
-                                   Grid.ColumnSpan="2"
-                                   Text="{Binding TargetPath}"
-                                   Foreground="{DynamicResource DetailText}"
-                                   FontSize="12"
-                                   TextTrimming="CharacterEllipsis"
-                                   Margin="0,0,0,4" />
-
-                        <StackPanel Grid.Row="3"
-                                    Grid.ColumnSpan="3"
-                                    Orientation="Horizontal"
-                                    Margin="0,2,0,4">
-                            <!-- Run.Text is TwoWay by default in WPF, but every
-                                 source property here is read-only. -->
-                            <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12">
-                                <Run Text="{loc:Loc ConnectionsDetailLabel}" FontWeight="SemiBold" />
-                                <Run Text=": " />
-                                <Run Text="{Binding ActiveConnections, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
-                                <Run Text="{loc:Loc SegmentsLabel}" FontWeight="SemiBold" />
-                                <Run Text=": " />
-                                <Run Text="{Binding SegmentCount, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
-                                <Run Text="{loc:Loc ColumnBuffer}" FontWeight="SemiBold" />
-                                <Run Text=": " />
-                                <Run Text="{Binding BufferModeText, Mode=OneWay}" />
-                            </TextBlock>
-                            <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12"
-                                       Margin="18,0,0,0"
-                                       Text="{Binding SegmentsSummary}" />
+            <!-- Toolbar -->
+            <Grid Grid.Row="2" Margin="0,0,0,10">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*" />
+                    <ColumnDefinition Width="Auto" />
+                </Grid.ColumnDefinitions>
+                <WrapPanel Grid.Column="0">
+                    <Button x:Name="PauseButton" Style="{StaticResource ToolButton}" Click="PauseButton_Click" ToolTip="{loc:Loc PauseButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE769;" />
+                            <TextBlock Text="{loc:Loc PauseButton}" VerticalAlignment="Center" />
                         </StackPanel>
-
-                        <ItemsControl Grid.Row="4"
-                                      Grid.ColumnSpan="3"
-                                      Margin="0,2,0,4"
-                                      ItemsSource="{Binding SegmentsSnapshot}"
-                                      Visibility="{Binding SegmentsSnapshot, Converter={StaticResource NullToCollapsed}}">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <WrapPanel />
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <ProgressBar Width="16"
-                                                 Height="14"
-                                                 Margin="1,0"
-                                                 Minimum="0"
-                                                 Maximum="100"
-                                                 ToolTip="{Binding Status}">
-                                        <ProgressBar.Value>
-                                            <!-- RangeBase.Value is TwoWay by default, but every
-                                                 source property here is read-only. -->
-                                            <MultiBinding Converter="{StaticResource SegmentPercent}" Mode="OneWay">
-                                                <Binding Path="BytesDownloaded" />
-                                                <Binding Path="ExpectedLength" />
-                                            </MultiBinding>
-                                        </ProgressBar.Value>
-                                    </ProgressBar>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
-
-                        <TextBlock Grid.Row="5"
-                                   Grid.ColumnSpan="3"
-                                   Text="{Binding ErrorDetailsText}"
-                                   Style="{StaticResource ErrorText}" />
+                    </Button>
+                    <Button x:Name="ResumeButton" Style="{StaticResource ToolButton}" Click="ResumeButton_Click" ToolTip="{loc:Loc ResumeButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE768;" />
+                            <TextBlock Text="{loc:Loc ResumeButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CancelButton" Style="{StaticResource ToolButton}" Click="CancelButton_Click" ToolTip="{loc:Loc CancelButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE71A;" />
+                            <TextBlock Text="{loc:Loc CancelButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RetryButton" Style="{StaticResource ToolButton}" Click="RetryButton_Click" ToolTip="{loc:Loc RetryButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE72C;" />
+                            <TextBlock Text="{loc:Loc RetryButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="RemoveButton" Style="{StaticResource ToolButton}" Click="RemoveButton_Click" ToolTip="{loc:Loc RemoveButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE74D;" />
+                            <TextBlock Text="{loc:Loc RemoveButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="OpenFileButton" Style="{StaticResource ToolButton}" Click="OpenFileButton_Click" ToolTip="{loc:Loc OpenFileButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE8E5;" />
+                            <TextBlock Text="{loc:Loc OpenFileButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="OpenFolderButton" Style="{StaticResource ToolButton}" Click="OpenFolderButton_Click" ToolTip="{loc:Loc OpenFolderButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE838;" />
+                            <TextBlock Text="{loc:Loc OpenFolderButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="CopyDetailsButton" Style="{StaticResource ToolButton}" Click="CopyDetailsButton_Click" ToolTip="{loc:Loc CopyDetailsButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE8C8;" />
+                            <TextBlock Text="{loc:Loc CopyDetailsButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button x:Name="ClearCompletedButton" Style="{StaticResource ToolButton}" Click="ClearCompletedButton_Click" ToolTip="{loc:Loc ClearCompletedButton}">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE73E;" />
+                            <TextBlock Text="{loc:Loc ClearCompletedButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+                <WrapPanel Grid.Column="1">
+                    <Grid Width="190" Height="34" Margin="0,0,7,0">
+                        <TextBox x:Name="SearchTextBox"
+                                 Style="{StaticResource InputBox}"
+                                 ToolTip="{loc:Loc SearchWatermark}"
+                                 TextChanged="SearchTextBox_TextChanged" />
+                        <TextBlock Text="{loc:Loc SearchWatermark}"
+                                   Foreground="{DynamicResource TextSubtle}"
+                                   VerticalAlignment="Center"
+                                   Margin="12,0,30,0"
+                                   TextTrimming="CharacterEllipsis"
+                                   IsHitTestVisible="False">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Setter Property="Foreground" Value="{DynamicResource TextSubtle}" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Text, ElementName=SearchTextBox}" Value="">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                        <Button x:Name="SearchClearButton"
+                                Style="{StaticResource IconButton}"
+                                Padding="4,4"
+                                Margin="0"
+                                HorizontalAlignment="Right"
+                                VerticalAlignment="Center"
+                                ToolTip="{loc:Loc ClearSearchToolTip}"
+                                AutomationProperties.Name="{loc:Loc ClearSearchToolTip}"
+                                Click="SearchClearButton_Click">
+                            <TextBlock Style="{StaticResource ToolGlyph}"
+                                       Margin="0"
+                                       FontSize="11"
+                                       Text="&#xE8BB;" />
+                        </Button>
                     </Grid>
+                    <Button Style="{StaticResource ToolButton}" Click="PauseAllButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE769;" />
+                            <TextBlock Text="{loc:Loc PauseAllButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button Style="{StaticResource ToolButton}" Margin="0" Click="ResumeAllButton_Click">
+                        <StackPanel Orientation="Horizontal">
+                            <TextBlock Style="{StaticResource ToolGlyph}" Text="&#xE768;" />
+                            <TextBlock Text="{loc:Loc ResumeAllButton}" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </WrapPanel>
+            </Grid>
 
-                    <TextBlock Text="{loc:Loc DetailsEmpty}"
-                               Foreground="{DynamicResource TextSubtle}"
+            <!-- Queue and details -->
+            <Grid Grid.Row="3">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="*" />
+                    <RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Border Grid.Row="0" Style="{StaticResource SurfaceCard}" Padding="4">
+                    <Grid>
+                        <DataGrid x:Name="JobsGrid"
+                                  AutoGenerateColumns="False"
+                                  IsReadOnly="True"
+                                  CanUserAddRows="False"
+                                  CanUserDeleteRows="False"
+                                  CanUserResizeRows="False"
+                                  SelectionMode="Extended"
+                                  SelectionUnit="FullRow"
+                                  HeadersVisibility="Column"
+                                  RowHeaderWidth="0"
+                                  BorderThickness="0"
+                                  Background="Transparent"
+                                  RowBackground="Transparent"
+                                  AlternatingRowBackground="{DynamicResource RowAlternate}"
+                                  AlternationCount="2"
+                                  GridLinesVisibility="Horizontal"
+                                  HorizontalGridLinesBrush="{DynamicResource GridLine}"
+                                  VerticalGridLinesBrush="Transparent"
+                                  ColumnHeaderStyle="{StaticResource GridHeader}"
+                                  RowHeight="44"
+                                  EnableRowVirtualization="True"
+                                  AllowDrop="True"
+                                  PreviewMouseLeftButtonDown="JobsGrid_PreviewMouseLeftButtonDown"
+                                  MouseMove="JobsGrid_MouseMove"
+                                  Drop="JobsGrid_Drop"
+                                  SelectionChanged="JobsGrid_SelectionChanged"
+                                  MouseDoubleClick="JobsGrid_MouseDoubleClick"
+                                  PreviewMouseRightButtonDown="JobsGrid_PreviewMouseRightButtonDown">
+                            <DataGrid.ContextMenu>
+                                <ContextMenu>
+                                    <MenuItem Header="{loc:Loc OpenFileButton}" Click="ContextOpenFile_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE8E5;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc OpenFolderButton}" Click="ContextOpenFolder_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE838;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="{loc:Loc CopyUrlButton}" Click="ContextCopyUrl_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE71B;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc EditUrlButton}" Click="ContextEditUrl_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE70F;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc CopyDetailsButton}" Click="ContextCopyDetails_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE8C8;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc VerifySha256Menu}" Click="ContextVerifySha256_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE72E;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc CopySha256Menu}" Click="ContextCopySha256_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE8C8;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="{loc:Loc ScheduleMenu}" Click="ContextSchedule_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE823;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <Separator />
+                                    <MenuItem Header="{loc:Loc RetryButton}" Click="ContextRetry_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE72C;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc CancelButton}" Click="ContextCancel_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE71A;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc RemoveButton}" Click="ContextRemove_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE74D;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                    <MenuItem Header="{loc:Loc DeleteFileButton}" Click="ContextDeleteFile_Click">
+                                        <MenuItem.Icon>
+                                            <TextBlock FontFamily="Segoe MDL2 Assets" FontSize="12" Text="&#xE74D;" />
+                                        </MenuItem.Icon>
+                                    </MenuItem>
+                                </ContextMenu>
+                            </DataGrid.ContextMenu>
+                            <DataGrid.Columns>
+                                <DataGridTextColumn x:Name="FileColumn"
+                                                    Header="{loc:Loc ColumnFile}"
+                                                    Binding="{Binding FileName}"
+                                                    Width="2*"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTextColumn x:Name="SizeColumn"
+                                                    Header="{loc:Loc ColumnSize}"
+                                                    Binding="{Binding SizeText}"
+                                                    Width="86"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTemplateColumn x:Name="ProgressColumn" Header="{loc:Loc ColumnProgress}" Width="1.4*">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="10,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*" />
+                                                    <ColumnDefinition Width="Auto" />
+                                                </Grid.ColumnDefinitions>
+                                                <ProgressBar Style="{StaticResource SlimProgress}"
+                                                             Maximum="100"
+                                                             Value="{Binding Percentage, Mode=OneWay, TargetNullValue=0}"
+                                                             IsIndeterminate="{Binding Percentage, Mode=OneWay, Converter={StaticResource NullToBool}}"
+                                                             VerticalAlignment="Center"
+                                                             Margin="0,0,8,0" />
+                                                <TextBlock Grid.Column="1"
+                                                           Text="{Binding ProgressText}"
+                                                           FontSize="12"
+                                                           Foreground="{DynamicResource FieldLabelText}"
+                                                           MinWidth="42"
+                                                           TextAlignment="Right"
+                                                           VerticalAlignment="Center" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                                <DataGridTextColumn x:Name="SpeedColumn"
+                                                    Header="{loc:Loc ColumnSpeed}"
+                                                    Binding="{Binding SpeedText}"
+                                                    Width="96"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTextColumn x:Name="EtaColumn"
+                                                    Header="{loc:Loc ColumnEta}"
+                                                    Binding="{Binding EtaText}"
+                                                    Width="76"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTextColumn x:Name="ConnectionsColumn"
+                                                    Header="{loc:Loc ColumnConnections}"
+                                                    Binding="{Binding ActiveConnections}"
+                                                    Width="86"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTextColumn x:Name="BufferColumn"
+                                                    Header="{loc:Loc ColumnBuffer}"
+                                                    Binding="{Binding BufferModeText}"
+                                                    Width="82"
+                                                    ElementStyle="{StaticResource CellText}" />
+                                <DataGridTemplateColumn x:Name="StatusColumn" Header="{loc:Loc ColumnStatus}" Width="118">
+                                    <DataGridTemplateColumn.CellTemplate>
+                                        <DataTemplate>
+                                            <Border Style="{StaticResource StatusChip}">
+                                                <StackPanel Orientation="Horizontal">
+                                                    <TextBlock Text="&#xE7BA;">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Setter Property="FontFamily" Value="Segoe MDL2 Assets" />
+                                                                <Setter Property="FontSize" Value="11" />
+                                                                <Setter Property="Margin" Value="0,0,5,0" />
+                                                                <Setter Property="VerticalAlignment" Value="Center" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Failed">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource Danger}" />
+                                                                    </DataTrigger>
+                                                                    <DataTrigger Binding="{Binding Status}" Value="Recoverable">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                        <Setter Property="Foreground" Value="{DynamicResource StatusRecoverable}" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                    <TextBlock Text="{Binding StatusText}" Style="{StaticResource StatusCell}" />
+                                                </StackPanel>
+                                            </Border>
+                                        </DataTemplate>
+                                    </DataGridTemplateColumn.CellTemplate>
+                                </DataGridTemplateColumn>
+                            </DataGrid.Columns>
+                        </DataGrid>
+                        <StackPanel HorizontalAlignment="Center"
+                                    VerticalAlignment="Center"
+                                    IsHitTestVisible="False">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding Items.Count, ElementName=JobsGrid}" Value="0">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock FontFamily="Segoe MDL2 Assets"
+                                       FontSize="34"
+                                       Foreground="{DynamicResource TextSubtle}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,10"
+                                       Text="&#xE896;" />
+                            <TextBlock Text="{loc:Loc NoDownloadsYet}"
+                                       Foreground="{DynamicResource TextSubtle}"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <Border Grid.Row="1"
+                        Style="{StaticResource SurfaceCard}"
+                        Margin="0,10,0,0"
+                        Padding="16,12"
+                        DataContext="{Binding SelectedItem, ElementName=JobsGrid}">
+                    <Grid>
+                        <Grid x:Name="DetailsContentGrid" Style="{StaticResource DetailsContent}">
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                                <RowDefinition Height="Auto" />
+                            </Grid.RowDefinitions>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="92" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+
+                            <TextBlock Grid.Row="0"
+                                       Grid.ColumnSpan="3"
+                                       Text="{loc:Loc DetailsTitle}"
+                                       FontWeight="SemiBold"
+                                       Foreground="{DynamicResource TextPrimary}"
+                                       Margin="0,0,0,6" />
+
+                            <TextBlock Grid.Row="1" Text="{loc:Loc SourceLabel}" Style="{StaticResource FieldLabel}" Margin="0,0,8,4" />
+                            <TextBlock Grid.Row="1"
+                                       Grid.Column="1"
+                                       Grid.ColumnSpan="2"
+                                       Text="{Binding SourceUri}"
+                                       Foreground="{DynamicResource DetailText}"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,4" />
+
+                            <TextBlock Grid.Row="2" Text="{loc:Loc TargetLabel}" Style="{StaticResource FieldLabel}" Margin="0,0,8,4" />
+                            <TextBlock Grid.Row="2"
+                                       Grid.Column="1"
+                                       Grid.ColumnSpan="2"
+                                       Text="{Binding TargetPath}"
+                                       Foreground="{DynamicResource DetailText}"
+                                       FontSize="12"
+                                       TextTrimming="CharacterEllipsis"
+                                       Margin="0,0,0,4" />
+
+                            <StackPanel Grid.Row="3"
+                                        Grid.ColumnSpan="3"
+                                        Orientation="Horizontal"
+                                        Margin="0,2,0,4">
+                                <!-- Run.Text is TwoWay by default in WPF, but every
+                                     source property here is read-only. -->
+                                <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12">
+                                    <Run Text="{loc:Loc ConnectionsDetailLabel}" FontWeight="SemiBold" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding ActiveConnections, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
+                                    <Run Text="{loc:Loc SegmentsLabel}" FontWeight="SemiBold" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding SegmentCount, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12" Margin="18,0,0,0">
+                                    <Run Text="{loc:Loc ColumnBuffer}" FontWeight="SemiBold" />
+                                    <Run Text=": " />
+                                    <Run Text="{Binding BufferModeText, Mode=OneWay}" />
+                                </TextBlock>
+                                <TextBlock Foreground="{DynamicResource TextMuted}" FontSize="12"
+                                           Margin="18,0,0,0"
+                                           Text="{Binding SegmentsSummary}" />
+                            </StackPanel>
+
+                            <ItemsControl Grid.Row="4"
+                                          Grid.ColumnSpan="3"
+                                          Margin="0,2,0,4"
+                                          ItemsSource="{Binding SegmentsSnapshot}"
+                                          Visibility="{Binding SegmentsSnapshot, Converter={StaticResource NullToCollapsed}}">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <WrapPanel />
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <ProgressBar Width="16"
+                                                     Height="14"
+                                                     Margin="1,0"
+                                                     Minimum="0"
+                                                     Maximum="100"
+                                                     ToolTip="{Binding Status}">
+                                            <ProgressBar.Value>
+                                                <!-- RangeBase.Value is TwoWay by default, but every
+                                                     source property here is read-only. -->
+                                                <MultiBinding Converter="{StaticResource SegmentPercent}" Mode="OneWay">
+                                                    <Binding Path="BytesDownloaded" />
+                                                    <Binding Path="ExpectedLength" />
+                                                </MultiBinding>
+                                            </ProgressBar.Value>
+                                        </ProgressBar>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+
+                            <TextBlock Grid.Row="5"
+                                       Grid.ColumnSpan="3"
+                                       Text="{Binding ErrorDetailsText}"
+                                       Style="{StaticResource ErrorText}" />
+                        </Grid>
+
+                        <StackPanel IsHitTestVisible="False">
+                            <StackPanel.Style>
+                                <Style TargetType="StackPanel">
+                                    <Setter Property="Visibility" Value="Collapsed" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding}" Value="{x:Null}">
+                                            <Setter Property="Visibility" Value="Visible" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </StackPanel.Style>
+                            <TextBlock FontFamily="Segoe MDL2 Assets"
+                                       FontSize="26"
+                                       Foreground="{DynamicResource TextSubtle}"
+                                       HorizontalAlignment="Center"
+                                       Margin="0,0,0,8"
+                                       Text="&#xE946;" />
+                            <TextBlock Text="{loc:Loc DetailsEmpty}"
+                                       Foreground="{DynamicResource TextSubtle}"
+                                       FontSize="12"
+                                       HorizontalAlignment="Center" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </Grid>
+
+            <!-- Status bar -->
+            <Border Grid.Row="4"
+                    Margin="0,10,0,0"
+                    Padding="4,6"
+                    BorderThickness="0"
+                    Background="Transparent">
+                <Grid>
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBlock x:Name="StatusMessageTextBlock"
+                               Text="{loc:Loc ReadyStatus}"
+                               Foreground="{DynamicResource TextMuted}"
                                FontSize="12"
-                               VerticalAlignment="Center">
-                        <TextBlock.Style>
-                            <Style TargetType="TextBlock">
-                                <Setter Property="Visibility" Value="Collapsed" />
-                                <Setter Property="Foreground" Value="{DynamicResource TextSubtle}" />
-                                <Setter Property="FontSize" Value="12" />
-                                <Style.Triggers>
-                                    <DataTrigger Binding="{Binding}" Value="{x:Null}">
-                                        <Setter Property="Visibility" Value="Visible" />
-                                    </DataTrigger>
-                                </Style.Triggers>
-                            </Style>
-                        </TextBlock.Style>
-                    </TextBlock>
+                               VerticalAlignment="Center"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ActiveSummaryTextBlock"
+                               Grid.Column="1"
+                               Foreground="{DynamicResource TextMuted}"
+                               FontSize="12"
+                               Margin="16,0,0,0"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="SpeedSummaryTextBlock"
+                               Grid.Column="2"
+                               Foreground="{DynamicResource TextMuted}"
+                               FontSize="12"
+                               Margin="16,0,0,0"
+                               VerticalAlignment="Center" />
+                    <TextBlock x:Name="ConnectionSummaryTextBlock"
+                               Grid.Column="3"
+                               Foreground="{DynamicResource TextMuted}"
+                               FontSize="12"
+                               Margin="16,0,0,0"
+                               VerticalAlignment="Center" />
                 </Grid>
             </Border>
         </Grid>
 
-        <!-- Status bar -->
-        <Border Grid.Row="4"
-                Margin="0,10,0,0"
-                Padding="4,6"
-                BorderThickness="0"
-                Background="Transparent">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="*" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
-                </Grid.ColumnDefinitions>
-                <TextBlock x:Name="StatusMessageTextBlock"
-                           Text="{loc:Loc ReadyStatus}"
-                           Foreground="{DynamicResource TextMuted}"
-                           FontSize="12"
-                           VerticalAlignment="Center"
-                           TextTrimming="CharacterEllipsis" />
-                <TextBlock x:Name="ActiveSummaryTextBlock"
-                           Grid.Column="1"
-                           Foreground="{DynamicResource TextMuted}"
-                           FontSize="12"
-                           Margin="16,0,0,0"
-                           VerticalAlignment="Center" />
-                <TextBlock x:Name="SpeedSummaryTextBlock"
-                           Grid.Column="2"
-                           Foreground="{DynamicResource TextMuted}"
-                           FontSize="12"
-                           Margin="16,0,0,0"
-                           VerticalAlignment="Center" />
-                <TextBlock x:Name="ConnectionSummaryTextBlock"
-                           Grid.Column="3"
-                           Foreground="{DynamicResource TextMuted}"
-                           FontSize="12"
-                           Margin="16,0,0,0"
-                           VerticalAlignment="Center" />
-            </Grid>
-        </Border>
-
-        <!-- Settings overlay -->
+        <!-- Settings overlay: sibling of MainContent so it covers the whole
+             window without a negative-margin hack. -->
         <Grid x:Name="SettingsOverlay"
-              Grid.RowSpan="5"
-              Background="#8C0F172A"
-              Visibility="Collapsed"
-              Margin="-22">
-            <Border Width="620"
-                    MaxHeight="700"
+              Background="{DynamicResource OverlayScrim}"
+              Visibility="Collapsed">
+            <Grid.Style>
+                <Style TargetType="Grid">
+                    <Style.Triggers>
+                        <Trigger Property="Visibility" Value="Visible">
+                            <Trigger.EnterActions>
+                                <BeginStoryboard>
+                                    <Storyboard>
+                                        <DoubleAnimation Storyboard.TargetProperty="Opacity"
+                                                         From="0"
+                                                         To="1"
+                                                         Duration="0:0:0.15" />
+                                    </Storyboard>
+                                </BeginStoryboard>
+                            </Trigger.EnterActions>
+                        </Trigger>
+                    </Style.Triggers>
+                </Style>
+            </Grid.Style>
+            <Border MinWidth="560"
+                    MaxWidth="680"
+                    Width="640"
+                    MaxHeight="720"
                     Background="{DynamicResource CardBackground}"
+                    BorderBrush="{DynamicResource CardBorder}"
+                    BorderThickness="1"
                     CornerRadius="14"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
@@ -700,6 +720,7 @@
 
                     <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="0,0,8,0">
                         <StackPanel>
+                            <TextBlock Text="{loc:Loc SectionDownloads}" Style="{StaticResource SectionHeader}" />
                             <TextBlock Text="{loc:Loc DownloadFolderLabel}" Style="{StaticResource FieldLabel}" />
                             <Grid Margin="0,0,0,14">
                                 <Grid.ColumnDefinitions>
@@ -771,13 +792,11 @@
                                        Style="{StaticResource MutedText}"
                                        Margin="24,0,0,10"
                                        TextWrapping="Wrap" />
-
                             <CheckBox x:Name="AutoResumeCheckBox"
                                       Content="{loc:Loc AutoResumeLabel}"
                                       Margin="0,0,0,8" />
-                            <CheckBox x:Name="ConfirmExternalCheckBox"
-                                      Content="{loc:Loc ConfirmExternalLabel}"
-                                      Margin="0,0,0,8" />
+
+                            <TextBlock Text="{loc:Loc SectionSystem}" Style="{StaticResource SectionHeader}" />
                             <CheckBox x:Name="MinimizeToTrayCheckBox"
                                       Content="{loc:Loc MinimizeToTrayLabel}"
                                       Margin="0,0,0,8" />
@@ -801,11 +820,21 @@
                                         Style="{StaticResource ToolButton}"
                                         Click="CheckForUpdatesButton_Click" />
                             </WrapPanel>
+
+                            <TextBlock Text="{loc:Loc SectionAppearance}" Style="{StaticResource SectionHeader}" />
+                            <TextBlock Text="{loc:Loc ThemeLabel}" Style="{StaticResource FieldLabel}" />
+                            <ComboBox x:Name="ThemeComboBox" Height="34" Margin="0,0,0,8">
+                                <ComboBoxItem Tag="System" Content="{loc:Loc ThemeSystem}" />
+                                <ComboBoxItem Tag="Light" Content="{loc:Loc ThemeLight}" />
+                                <ComboBoxItem Tag="Dark" Content="{loc:Loc ThemeDark}" />
+                            </ComboBox>
+
+                            <TextBlock Text="{loc:Loc SectionIntegration}" Style="{StaticResource SectionHeader}" />
+                            <CheckBox x:Name="ConfirmExternalCheckBox"
+                                      Content="{loc:Loc ConfirmExternalLabel}"
+                                      Margin="0,0,0,8" />
                             <CheckBox x:Name="Http2CheckBox"
                                       Content="{loc:Loc Http2Label}"
-                                      Margin="0,0,0,8" />
-                            <CheckBox x:Name="DarkModeCheckBox"
-                                      Content="{loc:Loc DarkModeLabel}"
                                       Margin="0,0,0,8" />
                             <CheckBox x:Name="NativeMessagingCheckBox"
                                       Content="{loc:Loc NativeMessagingLabel}"
@@ -831,6 +860,7 @@
                                         Click="ImportSettings_Click" />
                             </WrapPanel>
 
+                            <TextBlock Text="{loc:Loc SectionAbout}" Style="{StaticResource SectionHeader}" />
                             <Border Background="{DynamicResource RowAlternate}"
                                     BorderBrush="{DynamicResource CardBorder}"
                                     BorderThickness="1"

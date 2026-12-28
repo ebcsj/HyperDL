@@ -1,0 +1,100 @@
+{
+  "extName": { "message": "HyperDL 下載橋接" },
+  "extDescription": {
+    "message": "把直接的 HTTP/HTTPS 下載連結傳送到 HyperDL 桌面下載管理器。"
+  },
+  "menuTitle": { "message": "用 HyperDL 下載" },
+  "popupSubtitle": { "message": "把連結傳送到桌面應用程式" },
+  "urlLabel": { "message": "下載網址" },
+  "connectionsLabel": { "message": "連線數" },
+  "connectionsHint": {
+    "message": "「自動」由 HyperDL 決定。連線越多可能越快，但部分伺服器會限制連線數。"
+  },
+  "sendButton": { "message": "用 HyperDL 下載" },
+  "settings": { "message": "設定" },
+  "statusSending": { "message": "正在傳送到 HyperDL…" },
+  "statusSent": { "message": "已傳送到 HyperDL。" },
+  "statusProtocolFallback": {
+    "message": "正在開啟 HyperDL…如果沒有反應，請確認已安裝 HyperDL 且 hyperdl:// 通訊協定已註冊。"
+  },
+  "errorInvalidUrl": { "message": "請輸入有效的 http:// 或 https:// 下載網址。" },
+  "errorNotHttp": {
+    "message": "HyperDL 只接受 http:// 與 https:// 連結，這個頁面無法傳送。"
+  },
+  "errorUrlUnavailable": {
+    "message": "無法取得這個分頁的網址。請開啟一般的 http:// 或 https:// 頁面再試一次。"
+  },
+  "warningNotDirect": {
+    "message": "這看起來是網頁而不是直接的檔案連結。HyperDL 只支援直接的 HTTP/HTTPS 檔案連結；仍然可以傳送，但下載可能會失敗。"
+  },
+  "auto": { "message": "自動" },
+  "statusConnected": { "message": "已連線到 HyperDL" },
+  "statusDisconnected": {
+    "message": "未偵測到 HyperDL——將透過 hyperdl:// 通訊協定傳送"
+  },
+  "statusChecking": { "message": "正在檢查 HyperDL…" },
+  "recentTitle": { "message": "最近傳送" },
+  "recentEmpty": { "message": "還沒有傳送記錄。" },
+  "clearRecent": { "message": "清除" },
+  "langAuto": { "message": "瀏覽器預設" },
+  "langEn": { "message": "English" },
+  "langZh": { "message": "繁體中文（台灣）" },
+  "languageLabel": { "message": "語言" },
+  "languageHint": {
+    "message": "套用於彈出視窗與設定頁。「瀏覽器預設」會跟隨 Chrome 的語言。"
+  },
+  "optionsTitle": { "message": "HyperDL 設定" },
+  "optionsSubtitle": { "message": "此瀏覽器傳送連結時的預設值" },
+  "defaultConnections": { "message": "預設連線數" },
+  "confirmInApp": { "message": "在下載開始前於 HyperDL 顯示確認" },
+  "confirmHint": {
+    "message": "啟用時，HyperDL 會在下載加入前詢問確認。只在你信任所傳送的連結時才建議停用。"
+  },
+  "autoTakeoverLabel": {
+    "message": "自動接管瀏覽器下載"
+  },
+  "autoTakeoverShort": {
+    "message": "自動接管 Chrome 下載"
+  },
+  "autoTakeoverHint": {
+    "message": "自動攔截 Chrome 的 HTTP/HTTPS 下載並交由 HyperDL 接手。需保持 HyperDL 執行中且已啟用原生訊息；若主機不可用，Chrome 會照常繼續下載。"
+  },
+  "notifyOnTakeoverLabel": {
+    "message": "接管成功時顯示桌面通知"
+  },
+  "notifyOnTakeoverHint": {
+    "message": "說明為何 Chrome 下載列會短暫顯示「已取消」（實際已交由 HyperDL 接手下載）。"
+  },
+  "takeoverNotifyTitle": {
+    "message": "已交由 HyperDL 接手下載"
+  },
+  "takeoverNotifyMessage": {
+    "message": "「$FILE$」已交給 HyperDL 下載（Chrome 端已取消，避免重複下載）。",
+    "placeholders": { "file": { "content": "$1" } }
+  },
+  "takeoverNotifyMessageGeneric": {
+    "message": "下載已交給 HyperDL 接手（Chrome 端已取消，避免重複下載）。"
+  },
+  "connectionTestLabel": { "message": "桌面應用程式" },
+  "connectionTestHint": {
+    "message": "傳送一個輕量 ping 給本機安裝的 HyperDL。一鍵交接需要原生訊息且應用程式正在執行。"
+  },
+  "testConnection": { "message": "測試連線" },
+  "testOkFormat": { "message": "HyperDL 已連線（$VERSION$）。", "placeholders": { "version": { "content": "$1" } } },
+  "testFailed": { "message": "HyperDL 未執行，或尚未註冊原生訊息。" },
+  "save": { "message": "儲存設定" },
+  "reset": { "message": "還原預設值" },
+  "saved": { "message": "設定已儲存。新的下載會使用這些預設值。" },
+  "saveFailed": { "message": "無法儲存設定。Chrome 同步儲存空間可能無法使用。" },
+  "loadFailed": { "message": "無法讀取已儲存的設定，目前顯示預設值。" },
+  "versionLabel": { "message": "版本" },
+  "extensionIdLabel": { "message": "擴充功能 ID" },
+  "idHint": {
+    "message": "把這個 ID 貼到 HyperDL 設定（原生訊息），即可啟用一鍵交接，免去外部通訊協定提示。"
+  },
+  "integrationLabel": { "message": "整合方式" },
+  "integrationValue": { "message": "hyperdl:// 通訊協定 + 原生訊息" },
+  "privacyHint": {
+    "message": "這個擴充功能只把連結傳送給本機安裝的 HyperDL，不會收集或傳送瀏覽資料。"
+  }
+}

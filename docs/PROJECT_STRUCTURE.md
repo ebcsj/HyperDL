@@ -14,9 +14,9 @@ work; the source namespaces and application behavior remain unchanged.
 | `Core/Storage/` | SQLite download history/recovery and user settings persistence. |
 | `Localization/` | Runtime localization manager, XAML markup extension, and the English/Traditional Chinese string tables. |
 | `Platform/` | `hyperdl://` protocol + native-messaging host registration, IPC protocol, CLI console output, update check/download, and the update-consent coordinator. |
-| `Themes/` | Light and dark theme resource dictionaries. |
+| `Themes/` | Light and dark theme resource dictionaries (`Light.xaml`, `Dark.xaml`) and shared control styles (`Controls.xaml`). |
 | `Assets/` | Application icon (`app.ico`) used by the executable and tray. |
-| `TextPromptWindow.cs` | Code-only modal prompt used for URL editing. |
+| `ThemeManager.cs`, `ThemedDialog.cs`, `TextPromptWindow.cs` | Three-state theme manager (`System`/`Light`/`Dark`), themed modal message dialog, and code-only URL edit prompt. |
 
 Core types keep the existing `HyperDL.Core` namespace. The folder layout is
 for navigation; it does not change public type names or require namespace
@@ -30,6 +30,7 @@ migration.
 | `HyperDL.Tests/Networking/` | URL validation, HTTP probing, and connection limiter tests. |
 | `HyperDL.Tests/Storage/` | SQLite persistence and recovery tests. |
 | `HyperDL.Tests/Localization/` | String-table key parity and shell-string coverage tests. |
+| `HyperDL.Tests/Platform/` | CLI/protocol activation parsing (including `name`), IPC protocol, native-messaging framing, extension-ID validation, theme selection, and update coordinator/installer tests. |
 | `HyperDL.Tests/HyperDL.Tests.csproj` | Test dependencies and reference to the WPF project. |
 
 Tests retain the `HyperDL.Tests` namespace. The application project excludes
@@ -49,10 +50,11 @@ the entire `HyperDL.Tests/` tree from its own compile items.
 | `scripts/README.md` | Usage notes for the test server and benchmark. |
 | `installer/HyperDL.iss` | Per-user installation, shortcuts, and uninstaller configuration. |
 | `installer/Output/` | Generated Setup output; ignored by Git. |
-| `extension/` | Manifest V3 Chrome extension source, README, and privacy policy. |
+| `extension/` | Manifest V3 Chrome extension source (`_locales/`, `i18n.js`, popup/options/background), README, and privacy policy. |
 | `docs/user-guides/` | User guides and troubleshooting in Traditional Chinese and English. |
 | `ROADMAP.md` | Improvement roadmap: shipped scope per version and candidate backlog (Traditional Chinese). |
-| `RELEASE_NOTES_v1.4.2.md`, `RELEASE_NOTES_v1.4.3.md` | Release notes for recent versions (bilingual); older versions live in `CHANGELOG.md`. |
+| `RELEASE_NOTES_v1.4.3.md`, `RELEASE_NOTES_v1.5.0.md` | Release notes for recent versions; older versions live in `CHANGELOG.md`. |
+| `CLEANUP_REPORT_v1.4.3.md`, `CLEANUP_REPORT_v1.5.0.md` | Recent project cleanup and reference-verification audit reports. |
 | `docs/reference/` | Architecture reference notes, protocol support, security notes, and unsupported-feature boundaries. |
 | `docs/testing/` | Manual installation and uninstall checklist. |
 | `docs/images/` | Screenshot guidance and future application screenshots. |

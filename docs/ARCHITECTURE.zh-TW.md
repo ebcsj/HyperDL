@@ -69,15 +69,22 @@ SQLite 及活動 Worker 數量影響，因此上述數值不是程序總記憶�
 
 ## 殼層整合
 
-- 開啟 `MinimizeToTray`（預設開啟）時，視窗會最小化並關閉到通知區；系統匣
+- 介面透過 `ThemeManager`、`Themes/Light.xaml`、`Themes/Dark.xaml` 與
+  `Themes/Controls.xaml` 提供三態主題（`System`、`Light`、`Dark`），可即時追蹤
+  Windows `AppsUseLightTheme` 切換，並以 `ThemedDialog` 顯示主題化對話框。
+- 主視窗支援 Windows 工作列進度（`TaskbarItemInfo`）及拖放 HTTP/HTTPS 網址加入下載；
+  開啟 `MinimizeToTray`（預設開啟）時，視窗會最小化並關閉到通知區；系統匣
   選單可還原視窗，並提供全部暫停、全部繼續與結束。
 - 開啟 `ShowNotifications`（預設開啟）時，工作完成或失敗會顯示系統匣氣泡通知。
 - 剪貼簿網址監看為 opt-in（`ClipboardMonitoring`，預設關閉）：偵測到新複製的
   直接 HTTP/HTTPS 網址時填入網址框；剪貼簿內容不會離開本機。
 - 開啟 `ShutdownWhenComplete` 且所有佇列下載都完成時，HyperDL 會先詢問確認
   才關閉 Windows。
-- Chrome 擴充功能可透過 `hyperdl://` 或原生訊息傳送連結；native host 會驗證
-  extension ID，並為 Chrome/Edge 寫入 manifest。
+- Chrome 擴充功能支援英文／繁體中文介面、原生訊息 ping 測試、手動傳送的
+  `hyperdl://` 後備，以及預設關閉的瀏覽器下載自動接管（`chrome.downloads.onCreated`
+  僅走原生訊息，失敗時自動恢復 Chrome 下載）；可選的 `filename`／`name`
+  參數會在 `HttpProbe` 之後繼續保留。native host 會驗證 extension ID，並為
+  Chrome/Edge 寫入 manifest。擴充功能僅交付直接 HTTP/HTTPS 網址。
 
 ## 更新流程
 

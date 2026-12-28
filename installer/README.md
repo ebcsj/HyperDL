@@ -6,9 +6,12 @@ administrator privileges. Inno Setup manages the uninstall registration and
 the actual uninstaller; the Start Menu uninstall shortcut uses the
 `{uninstallexe}` constant and does not rename the generated executable.
 
-The installer does not define an uninstall-delete section. Normal removal
-keeps user downloads, `.part` files outside the installation directory, and
-`%LOCALAPPDATA%\HyperDL` settings and download history.
+The installer defines `[UninstallDelete]` only for the local native-host
+integration manifest (`%LOCALAPPDATA%\HyperDL\com.ebcsj.hyperdl.json`), and
+removes the `hyperdl://` and Chrome/Edge native-messaging registry keys under
+`HKCU`. Normal removal keeps user downloads, `.part` files outside the
+installation directory, and `%LOCALAPPDATA%\HyperDL` settings and download
+history.
 
 The installer also registers the `hyperdl://` protocol under
 `HKCU\Software\Classes\hyperdl` so the Chrome extension can hand links to the

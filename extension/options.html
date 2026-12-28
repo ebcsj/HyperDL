@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>HyperDL Settings</title>
   <link rel="stylesheet" href="styles.css">
+  <script src="i18n.js"></script>
   <script src="options.js" defer></script>
 </head>
 <body class="options-page">
@@ -12,30 +13,56 @@
     <header class="brand page-header">
       <img src="icons/icon48.png" width="52" height="52" alt="">
       <div class="brand-copy">
-        <h1>HyperDL Settings</h1>
-        <p class="subtitle">Defaults for links sent from this browser</p>
+        <h1 data-i18n="optionsTitle"></h1>
+        <p class="subtitle" data-i18n="optionsSubtitle"></p>
       </div>
     </header>
 
     <section class="card">
       <form id="settings-form" novalidate>
         <div class="field">
-          <label for="connections">Default connections</label>
+          <label for="language" data-i18n="languageLabel"></label>
+          <select id="language" name="language">
+            <option value="auto" data-i18n="langAuto"></option>
+            <option value="en" data-i18n="langEn"></option>
+            <option value="zh-TW" data-i18n="langZh"></option>
+          </select>
+          <p class="hint" data-i18n="languageHint"></p>
+        </div>
+
+        <div class="field">
+          <label for="connections" data-i18n="defaultConnections"></label>
           <select id="connections" name="connections"></select>
-          <p class="hint">Auto lets HyperDL choose a value based on the server. More connections can be faster, but some servers limit them.</p>
+          <p class="hint" data-i18n="connectionsHint"></p>
         </div>
 
         <div class="field">
           <label class="checkbox">
             <input id="confirm" name="confirm" type="checkbox">
-            <span>Show a confirmation in HyperDL before starting a download</span>
+            <span data-i18n="confirmInApp"></span>
           </label>
-          <p class="hint">When enabled, the app asks for confirmation before the download is added. Disable this only if you trust the links you send.</p>
+          <p class="hint" data-i18n="confirmHint"></p>
+        </div>
+
+        <div class="field">
+          <label class="checkbox">
+            <input id="auto-takeover" name="auto-takeover" type="checkbox">
+            <span data-i18n="autoTakeoverLabel"></span>
+          </label>
+          <p class="hint" data-i18n="autoTakeoverHint"></p>
+        </div>
+
+        <div class="field">
+          <label class="checkbox">
+            <input id="notify-takeover" name="notify-takeover" type="checkbox">
+            <span data-i18n="notifyOnTakeoverLabel"></span>
+          </label>
+          <p class="hint" data-i18n="notifyOnTakeoverHint"></p>
         </div>
 
         <div class="actions">
-          <button id="save" class="primary" type="submit">Save settings</button>
-          <button id="reset" class="secondary" type="button">Reset to defaults</button>
+          <button id="save" class="primary" type="submit" data-i18n="save"></button>
+          <button id="reset" class="secondary" type="button" data-i18n="reset"></button>
         </div>
       </form>
 
@@ -44,20 +71,30 @@
 
     <section class="card meta-card" aria-label="About">
       <div class="meta-row">
-        <span class="meta-label">Version</span>
+        <span class="meta-label" data-i18n="connectionTestLabel"></span>
+        <span id="connection-state" class="meta-value">-</span>
+      </div>
+      <p class="hint" data-i18n="connectionTestHint"></p>
+      <div class="meta-row">
+        <span class="meta-label"></span>
+        <span>
+          <button id="test-connection" class="secondary" type="button" data-i18n="testConnection"></button>
+        </span>
+      </div>
+      <div class="meta-row">
+        <span class="meta-label" data-i18n="versionLabel"></span>
         <span id="version" class="version">-</span>
       </div>
       <div class="meta-row">
-        <span class="meta-label">Extension ID</span>
+        <span class="meta-label" data-i18n="extensionIdLabel"></span>
         <span id="extension-id" class="meta-value">-</span>
       </div>
-      <p class="hint">Paste this ID into HyperDL Settings (Native messaging) to
-      enable one-click handoff without the external-protocol prompt.</p>
+      <p class="hint" data-i18n="idHint"></p>
       <div class="meta-row">
-        <span class="meta-label">Integration</span>
-        <span class="meta-value">hyperdl:// protocol + native messaging</span>
+        <span class="meta-label" data-i18n="integrationLabel"></span>
+        <span class="meta-value" data-i18n="integrationValue"></span>
       </div>
-      <p class="hint">This extension sends links only to the HyperDL app installed on this computer. It does not collect or transmit browsing data.</p>
+      <p class="hint" data-i18n="privacyHint"></p>
     </section>
   </main>
 </body>

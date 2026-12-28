@@ -85,10 +85,41 @@ public partial class MainWindow : Window
         ApplyWindowBounds();
         ApplyColumnWidths();
         SelectLanguageItem();
+        RefreshThemeGlyph();
+        ThemeManager.SystemThemeChanged += OnSystemThemeChanged;
         _timer.Tick += Timer_Tick;
         ApplyLocalization();
         InitializeTrayIcon();
         ApplyClipboardMonitoring();
+        SearchClearButton.Visibility = Visibility.Collapsed;
+    }
+
+    private void OnSystemThemeChanged()
+    {
+        if (_settings.ThemeMode == ThemeMode.System)
+        {
+            ThemeManager.Apply(ThemeMode.System);
+            RefreshThemeGlyph();
+        }
+    }
+
+    /// <summary>Theme quick-toggle in the header: flips between Light and Dark.</summary>
+    private void ThemeToggleButton_Click(object sender, RoutedEventArgs e)
+    {
+        var next = ThemeManager.IsDark(_settings.ThemeMode) ? ThemeMode.Light : ThemeMode.Dark;
+        _settings = _settings with { ThemeMode = next, DarkMode = next == ThemeMode.Dark };
+        ThemeManager.Apply(next);
+        RefreshThemeGlyph();
+        _ = SaveSettingsQuietlyAsync();
+    }
+
+    private void RefreshThemeGlyph()
+    {
+        // Moon while light, sun while dark: the button shows what a click brings.
+        if (ThemeToggleGlyph is not null)
+        {
+            ThemeToggleGlyph.Text = ThemeManager.IsDark(_settings.ThemeMode) ? "\uE706" : "\uE793";
+        }
     }
 
     private static string L(string key) => LocalizationManager.GetString(key);
@@ -209,7 +240,7 @@ public partial class MainWindow : Window
         }
 
         _shutdownPrompted = true;
-        var answer = MessageBox.Show(
+        var answer = ThemedDialog.Show(
             this,
             L("ShutdownConfirmMessage"),
             L("ShutdownConfirmTitle"),
@@ -378,7 +409,7 @@ public partial class MainWindow : Window
 
         if (!_settings.LegalUseAcknowledged)
         {
-            MessageBox.Show(
+            ThemedDialog.Show(
                 this,
                 L("LegalMessage"),
                 L("LegalTitle"),
@@ -484,7 +515,7 @@ public partial class MainWindow : Window
                 SetStatus(string.Format(L("UpdateAvailableFormat"), info.Tag, info.Url));
                 if (manual)
                 {
-                    MessageBox.Show(
+                    ThemedDialog.Show(
                         this,
                         string.Format(L("UpdateAvailableFormat"), info.Tag, info.Url),
                         L("UpdateReadyTitle"),
@@ -520,7 +551,7 @@ public partial class MainWindow : Window
             }
 
             SetStatus(string.Format(L("UpdateVerifiedFormat"), info.Tag));
-            var answer = MessageBox.Show(
+            var answer = ThemedDialog.Show(
                 this,
                 string.Format(L("UpdateReadyMessage"), info.Tag),
                 L("UpdateReadyTitle"),
@@ -696,7 +727,7 @@ public partial class MainWindow : Window
                 preview += Environment.NewLine + "…";
             }
 
-            var answer = MessageBox.Show(
+            var answer = ThemedDialog.Show(
                 this,
                 string.Format(L("ExternalDownloadMessage"), preview),
                 L("ExternalDownloadTitle"),
@@ -711,9 +742,10 @@ public partial class MainWindow : Window
 
         var added = 0;
         var skipped = 0;
+        var suggestedFileName = request.Uris.Count == 1 ? request.Filename : null;
         foreach (var uri in request.Uris)
         {
-            if (_manager.AddUrl(uri, request.Connections))
+            if (_manager.AddUrl(uri, request.Connections, suggestedFileName))
             {
                 added++;
             }
@@ -866,7 +898,7 @@ public partial class MainWindow : Window
                     single.FileName)
                 : string.Format(L("ConfirmRemoveMultipleMessage"), jobs.Count);
         var title = L(deleteFiles ? "ConfirmDeleteFileTitle" : "ConfirmRemoveTitle");
-        if (MessageBox.Show(
+        if (ThemedDialog.Show(
                 this,
                 message,
                 title,
@@ -915,7 +947,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        if (MessageBox.Show(
+        if (ThemedDialog.Show(
                 this,
                 string.Format(L("ConfirmClearCompletedMessage"), completed.Length),
                 L("ConfirmClearCompletedTitle"),
@@ -934,8 +966,22 @@ public partial class MainWindow : Window
         UpdateCommandStates();
     }
 
-    private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e) =>
+    private void SearchTextBox_TextChanged(object sender, TextChangedEventArgs e)
+    {
         _jobsView?.Refresh();
+        if (SearchClearButton is not null)
+        {
+            SearchClearButton.Visibility = string.IsNullOrEmpty(SearchTextBox.Text)
+                ? Visibility.Collapsed
+                : Visibility.Visible;
+        }
+    }
+
+    private void SearchClearButton_Click(object sender, RoutedEventArgs e)
+    {
+        SearchTextBox.Clear();
+        UrlTextBox.Focus();
+    }
 
     private void OpenLogsButton_Click(object sender, RoutedEventArgs e)
     {
@@ -1574,7 +1620,7 @@ public partial class MainWindow : Window
         CheckForUpdatesCheckBox.IsChecked = _settings.CheckForUpdates;
         AutoUpdateCheckBox.IsChecked = _settings.AutoUpdateDownload;
         Http2CheckBox.IsChecked = _settings.Http2Enabled;
-        DarkModeCheckBox.IsChecked = _settings.DarkMode;
+        SelectComboByTag(ThemeComboBox, _settings.ThemeMode.ToString());
         NativeMessagingCheckBox.IsChecked = _settings.NativeMessagingEnabled;
         ExtensionIdTextBox.Text = _settings.ExtensionId;
         SettingsOverlay.Visibility = Visibility.Visible;
@@ -1633,6 +1679,14 @@ public partial class MainWindow : Window
                 speedLimit = 0;
             }
 
+            var themeTag =
+                (ThemeComboBox.SelectedItem as ComboBoxItem)?.Tag?.ToString() ??
+                ThemeMode.System.ToString();
+            if (!Enum.TryParse(themeTag, ignoreCase: true, out ThemeMode themeMode))
+            {
+                themeMode = ThemeMode.System;
+            }
+
             var http2 = Http2CheckBox.IsChecked == true;
 
             var dynamicSegmentation = DynamicSegmentationCheckBox.IsChecked == true;
@@ -1660,7 +1714,8 @@ public partial class MainWindow : Window
                 CheckForUpdates = CheckForUpdatesCheckBox.IsChecked == true,
                 AutoUpdateDownload = AutoUpdateCheckBox.IsChecked == true,
                 Http2Enabled = Http2CheckBox.IsChecked == true,
-                DarkMode = DarkModeCheckBox.IsChecked == true,
+                ThemeMode = themeMode,
+                DarkMode = themeMode == ThemeMode.Dark,
                 NativeMessagingEnabled = NativeMessagingCheckBox.IsChecked == true,
                 ExtensionId = ExtensionIdTextBox.Text.Trim(),
                 SpeedLimitKBps = speedLimit,
@@ -1684,7 +1739,8 @@ public partial class MainWindow : Window
             GlobalConnectionLimiter.Shared.SetLimit(updated.GlobalConnectionLimit);
             _bandwidthLimiter.SetLimit(updated.SpeedLimitKBps);
             ApplyClipboardMonitoring();
-            App.ApplyTheme(updated.DarkMode);
+            ThemeManager.Apply(updated.ThemeMode);
+            RefreshThemeGlyph();
             ApplyNativeMessagingSettings(updated);
 
             if (engineChanged)
@@ -1818,7 +1874,8 @@ public partial class MainWindow : Window
         _engine = CreateEngine(imported);
         _manager.UpdateEngine(_engine);
         LocalizationManager.Instance.Apply(imported.Language);
-        App.ApplyTheme(imported.DarkMode);
+        ThemeManager.Apply(imported.ThemeMode);
+        RefreshThemeGlyph();
         ApplyClipboardMonitoring();
         ApplyNativeMessagingSettings(imported);
         foreach (var job in _manager.Jobs)
@@ -1856,7 +1913,7 @@ public partial class MainWindow : Window
         CheckForUpdatesCheckBox.IsChecked = imported.CheckForUpdates;
         AutoUpdateCheckBox.IsChecked = imported.AutoUpdateDownload;
         Http2CheckBox.IsChecked = imported.Http2Enabled;
-        DarkModeCheckBox.IsChecked = imported.DarkMode;
+        SelectComboByTag(ThemeComboBox, imported.ThemeMode.ToString());
         NativeMessagingCheckBox.IsChecked = imported.NativeMessagingEnabled;
         ExtensionIdTextBox.Text = imported.ExtensionId;
         UpdateCommandStates();
@@ -1986,6 +2043,7 @@ public partial class MainWindow : Window
 
     protected override void OnClosed(EventArgs e)
     {
+        ThemeManager.SystemThemeChanged -= OnSystemThemeChanged;
         _trayIcon?.Dispose();
         _trayIcon = null;
         base.OnClosed(e);
@@ -2116,7 +2174,7 @@ public partial class MainWindow : Window
     }
 
     private void ShowMessage(string title, string message, MessageBoxImage icon) =>
-        MessageBox.Show(this, message, title, MessageBoxButton.OK, icon);
+        ThemedDialog.Show(this, message, title, MessageBoxButton.OK, icon);
 
     private static string FormatBytes(double bytes)
     {
